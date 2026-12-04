@@ -9,6 +9,7 @@ sealed class HtmlConstants {
   static const String startsMidBlockAttribute = 'kover-starts-mid-block';
   static const String trimStartAttribute = 'kover-trim-start';
   static const String trimEndAttribute = 'kover-trim-end';
+  static const String epubTypeAttribute = 'epub:type';
   static const String koverAnnotationIdAttribute = 'kover-annotation-id';
 
   /// Inline phrasing tags that do not form block boundaries.

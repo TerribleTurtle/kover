@@ -1,8 +1,10 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/factories/paginated_epub_widget_factory.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/measure/epub_probe.dart';
+import 'package:kover/pages/reader/epub_reader/paginated_epub_page/measure/epub_text_index.dart';
 import 'package:kover/utils/constants/html_constants.dart';
 
 /// A [WidgetFactory] used for measuring the epub content.
@@ -10,9 +12,15 @@ import 'package:kover/utils/constants/html_constants.dart';
 class MeasuringPaginatedEpubWidgetFactory({
   super.viewport,
   super.removeParagraphIndent,
+  super.resources,
   super.annotations,
   final void Function()? onChanged,
 }) extends PaginatedEpubWidgetFactory {
+  // Matches fwfh's internal Priority.max so _probeOp and _inlineOp run after
+  // Late ops.
+  static const _afterLateBuildOpPriority = 9007199254740991;
+
+  final Map<dom.Element, EpubInlineMeta> _inlineMeta = {};
   var _isBuildComplete = false;
   int _pendingImages = 0;
 
@@ -24,6 +32,8 @@ class MeasuringPaginatedEpubWidgetFactory({
     debugLabel: 'epub-block-probe',
     priority: 9999,
     onRenderBlock: (tree, placeholder) {
+      if (tree.isInline == true) return placeholder;
+
       final nodeIndex = _nodeIndex(tree.element);
       if (nodeIndex == null) return placeholder;
 
@@ -36,10 +46,66 @@ class MeasuringPaginatedEpubWidgetFactory({
   );
 
   @override
+  void reset(State state) {
+    super.reset(state);
+    _inlineMeta.clear();
+  }
+
+  @override
   void parse(BuildTree meta) {
     meta.register(epubBlockProbeOp);
+    meta.register(_probeOp(meta));
+    meta.register(_inlineOp(meta));
 
     super.parse(meta);
+  }
+
+  BuildOp _probeOp(BuildTree meta) {
+    final node = meta.element;
+    final nodeIndex = _nodeIndex(node);
+    return .v2(
+      priority: _afterLateBuildOpPriority - 1,
+      onParsed: (tree) {
+        if (identical(tree, meta) || tree.isEmpty || nodeIndex == null) {
+          return tree;
+        }
+        if (meta.isInline == false) {
+          tree.register(epubBlockProbeOp);
+          return tree;
+        }
+        if (tree.children.singleOrNull case final WidgetBit<Object?> bit) {
+          bit.child.wrapWith(
+            (_, child) => EpubLeafProbe(
+              nodeIndex: nodeIndex,
+              element: node,
+              child: child,
+            ),
+          );
+        }
+        return tree;
+      },
+    );
+  }
+
+  BuildOp _inlineOp(BuildTree meta) {
+    final node = meta.element;
+    return .v2(
+      priority: _afterLateBuildOpPriority,
+      onParsed: (tree) {
+        final replaced = !identical(tree, meta);
+        final hidden = meta.isInline != true || (replaced && tree.isEmpty);
+        final solo =
+            !hidden && replaced && tree.children.singleOrNull is WidgetBit;
+        _inlineMeta[node] = (hidden: hidden, solo: solo, pre: 0, post: 0);
+        return tree;
+      },
+      onRenderInline: (tree) {
+        final bits = tree.children.where((b) => b.isInline != false).toList();
+        final pre = bits.takeWhile(_isWidgetBit).length;
+        final post = bits.sublist(pre).reversed.takeWhile(_isWidgetBit).length;
+        _inlineMeta[node] = (hidden: false, solo: false, pre: pre, post: post);
+      },
+    );
   }
 
   @override
@@ -86,6 +152,8 @@ class MeasuringPaginatedEpubWidgetFactory({
     InlineSpan text,
   ) {
     final child = super.buildText(tree, resolved, text);
+    if (tree.isInline != false) return child;
+
     final nodeIndex = _nodeIndex(tree.element);
 
     // Bare WidgetSpans (such as empty inline anchors between blocks under a
@@ -96,6 +164,7 @@ class MeasuringPaginatedEpubWidgetFactory({
       nodeIndex: nodeIndex,
       element: tree.element,
       whitespace: resolved.get<CssWhitespace>() ?? CssWhitespace.normal,
+      inlineMeta: _inlineMeta,
       child: child,
     );
   }
@@ -112,11 +181,16 @@ class MeasuringPaginatedEpubWidgetFactory({
         key: ValueKey(child.image),
         provider: child.image,
         onEnter: () => _pendingImages++,
-        onExit: () {
-          _pendingImages--;
-          if (_pendingImages == 0) onChanged?.call();
-        },
+        onExit: _onPendingImageSettled,
         child: child,
+      );
+    } else if (child is SvgPicture) {
+      tracked = _EpubSvgLoadTracker(
+        key: ValueKey(child.bytesLoader),
+        bytesLoader: child.bytesLoader,
+        fit: child.fit,
+        onEnter: () => _pendingImages++,
+        onExit: _onPendingImageSettled,
       );
     }
 
@@ -126,6 +200,13 @@ class MeasuringPaginatedEpubWidgetFactory({
       child: tracked,
     );
   }
+
+  void _onPendingImageSettled() {
+    _pendingImages--;
+    if (_pendingImages == 0) onChanged?.call();
+  }
+
+  static bool _isWidgetBit(BuildBit bit) => bit is WidgetBit;
 
   static int? _nodeIndex(dom.Element element) {
     final indexAttr =
@@ -211,5 +292,61 @@ class _EpubImageLoadTrackerState extends State<_EpubImageLoadTracker> {
   @override
   Widget build(BuildContext context) {
     return widget.child;
+  }
+}
+
+class _EpubSvgLoadTracker extends StatefulWidget {
+  final BytesLoader bytesLoader;
+  final BoxFit fit;
+  final void Function() onEnter;
+  final void Function() onExit;
+
+  const new({
+    super.key,
+    required this.bytesLoader,
+    required this.fit,
+    required this.onEnter,
+    required this.onExit,
+  });
+
+  @override
+  State<_EpubSvgLoadTracker> createState() => _EpubSvgLoadTrackerState();
+}
+
+class _EpubSvgLoadTrackerState extends State<_EpubSvgLoadTracker> {
+  var _settled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onEnter();
+  }
+
+  void _settle() {
+    if (_settled) return;
+    _settled = true;
+    widget.onExit();
+  }
+
+  @override
+  void dispose() {
+    _settle();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SvgPicture(
+      widget.bytesLoader,
+      fit: widget.fit,
+      imageBuilder: (_, child) {
+        _settle();
+        return child;
+      },
+      errorBuilder: (_, _, _) {
+        _settle();
+        return widget0;
+      },
+    );
   }
 }

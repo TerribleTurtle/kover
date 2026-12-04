@@ -87,20 +87,14 @@ class EpubPaginator({required final dom.DocumentFragment root}) {
       scrollId,
     );
 
-    if (element == null) return null;
-
-    final nodeIndex = _nodeIndex(element);
-    return _nodeIndexSubpage[nodeIndex];
+    return element == null ? null : _subpageForElement(element);
   }
 
   /// Returns the first subpage whose markup contains an element with [id].
   int? subpageForElementId(String id) {
     final element = root.findByAttribute('id', id);
 
-    if (element == null) return null;
-
-    final nodeIndex = _nodeIndex(element);
-    return _nodeIndexSubpage[nodeIndex];
+    return element == null ? null : _subpageForElement(element);
   }
 
   /// Returns the scroll id that marks the reading position of [index].
@@ -155,6 +149,30 @@ class EpubPaginator({required final dom.DocumentFragment root}) {
     _subpageHtml[index] = subpage;
 
     return subpage;
+  }
+
+  int? _subpageForElement(dom.Element element) {
+    final nodeIndex = _nodeIndex(element);
+    if (nodeIndex == null) return null;
+
+    final direct = _nodeIndexSubpage[nodeIndex];
+    if (direct != null) return direct;
+
+    for (final child in element.querySelectorAll(
+      '[${HtmlConstants.nodeIndexAttribute}]',
+    )) {
+      final childIndex = _nodeIndex(child);
+      if (childIndex == null) continue;
+      final subpage = _nodeIndexSubpage[childIndex];
+      if (subpage != null) return subpage;
+    }
+
+    final marker = '${HtmlConstants.nodeIndexAttribute}="$nodeIndex"';
+    for (var i = 0; i < subpageCount; i++) {
+      if (getSubpage(i).contains(marker)) return i;
+    }
+
+    return null;
   }
 
   int? _nodeIndex(dom.Element element) =>

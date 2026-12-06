@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/rendering.dart';
 import 'package:html/dom.dart' as dom;
@@ -24,6 +25,7 @@ class const EpubMeasurements({
 class EpubMeasurementsCollector extends StatelessWidget {
   final dom.DocumentFragment html;
   final PaginatedEpubPageSettings settings;
+  final Map<String, Uint8List> resources;
   final List<PaginatedEpubAnnotation> annotations;
   final CssEngine cssEngine;
   final BoxConstraints constraints;
@@ -36,6 +38,7 @@ class EpubMeasurementsCollector extends StatelessWidget {
     required this.cssEngine,
     required this.constraints,
     required this.onMeasured,
+    this.resources = const {},
     this.annotations = const [],
   });
 
@@ -52,9 +55,15 @@ class EpubMeasurementsCollector extends StatelessWidget {
     );
 
     return _EpubMeasureContent(
-      key: ValueKey((html, viewport, settings.layoutKey)),
+      key: ValueKey((
+        html,
+        viewport,
+        settings.layoutKey,
+        resources,
+      )),
       html: html,
       settings: settings,
+      resources: resources,
       annotations: annotations,
       cssEngine: cssEngine,
       viewport: viewport,
@@ -67,6 +76,7 @@ class EpubMeasurementsCollector extends StatelessWidget {
 class _EpubMeasureContent extends StatefulWidget {
   final dom.DocumentFragment html;
   final PaginatedEpubPageSettings settings;
+  final Map<String, Uint8List> resources;
   final List<PaginatedEpubAnnotation> annotations;
   final CssEngine cssEngine;
   final Size viewport;
@@ -77,6 +87,7 @@ class _EpubMeasureContent extends StatefulWidget {
     super.key,
     required this.html,
     required this.settings,
+    required this.resources,
     required this.cssEngine,
     required this.viewport,
     required this.outerWidth,
@@ -116,6 +127,7 @@ class _EpubMeasureContentState extends State<_EpubMeasureContent> {
     _factory = MeasuringPaginatedEpubWidgetFactory(
       viewport: widget.viewport,
       removeParagraphIndent: widget.settings.removeParagraphIndent,
+      resources: widget.resources,
       annotations: widget.annotations,
       onChanged: _scheduleMeasurement,
     );
@@ -125,14 +137,16 @@ class _EpubMeasureContentState extends State<_EpubMeasureContent> {
   @override
   void didUpdateWidget(_EpubMeasureContent oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // The parent keys this widget on the markup, viewport and layout settings,
-    // so the factory and serialized markup can be created once in initState.
+    // The parent keys this widget on the markup, viewport, layout settings and
+    // resources, so the factory and serialized markup can be created once in
+    // initState.
     assert(identical(oldWidget.html, widget.html));
     assert(oldWidget.viewport == widget.viewport);
     assert(
       oldWidget.settings.removeParagraphIndent ==
           widget.settings.removeParagraphIndent,
     );
+    assert(identical(oldWidget.resources, widget.resources));
   }
 
   void _scheduleMeasurement() {
@@ -174,6 +188,7 @@ class _EpubMeasureContentState extends State<_EpubMeasureContent> {
           child: PaginatedEpubPageContent(
             html: _htmlText,
             settings: widget.settings,
+            resources: widget.resources,
             annotations: widget.annotations,
             viewport: widget.viewport,
             cssEngine: widget.cssEngine,
@@ -190,18 +205,6 @@ class _EpubMeasureContentState extends State<_EpubMeasureContent> {
 /// turns it into measurement units, ordered by the render tree.
 EpubMeasurements _collectMeasurements(RenderEpubMeasureAnchor anchor) {
   final units = <EpubMeasureUnit>[];
-  final blockElements = <dom.Element>{};
-
-  // Text probes are grouped by their nearest block, so nested block elements
-  // must be known before line boxes are mapped back to DOM positions.
-  void collectBlocks(RenderObject node) {
-    if (node is RenderEpubBlockProbe) {
-      blockElements.add(node.element);
-    }
-    node.visitChildren(collectBlocks);
-  }
-
-  collectBlocks(anchor);
 
   void walk(RenderObject node) {
     if (node is RenderEpubTextProbe) {
@@ -209,7 +212,6 @@ EpubMeasurements _collectMeasurements(RenderEpubMeasureAnchor anchor) {
         _collectTextUnits(
           probe: node,
           origin: anchor,
-          blockElements: blockElements,
         ),
       );
       return;
@@ -225,9 +227,9 @@ EpubMeasurements _collectMeasurements(RenderEpubMeasureAnchor anchor) {
       return;
     }
 
-    if (node is RenderEpubBlockProbe && !_hasProbeDescendant(node)) {
-      // A block without any probe below it cannot be split (image, rule,
-      // empty block...).
+    if (node is RenderEpubBlockProbe && !_hasSplittableProbeDescendant(node)) {
+      // A block without nested blocks, text, or multiple leaves cannot be
+      // split internally (image, rule, empty block, sole inline widget...).
       final unit = _leafUnit(
         nodeIndex: node.nodeIndex,
         box: node,
@@ -245,26 +247,30 @@ EpubMeasurements _collectMeasurements(RenderEpubMeasureAnchor anchor) {
   return EpubMeasurements(units: units, contentSize: anchor.size);
 }
 
-bool _hasProbeDescendant(RenderObject node) {
-  var found = false;
+bool _hasSplittableProbeDescendant(RenderObject node) {
+  var leafCount = 0;
+  var splittable = false;
 
   void walk(RenderObject current) {
-    if (found) return;
-    if (current is RenderEpubProbe) {
-      found = true;
+    if (splittable) return;
+    if (current is RenderEpubBlockProbe || current is RenderEpubTextProbe) {
+      splittable = true;
+      return;
+    }
+    if (current is RenderEpubLeafProbe) {
+      if (++leafCount > 1) splittable = true;
       return;
     }
     current.visitChildren(walk);
   }
 
   node.visitChildren(walk);
-  return found;
+  return splittable;
 }
 
 List<EpubMeasureUnit> _collectTextUnits({
   required RenderEpubTextProbe probe,
   required RenderBox origin,
-  required Set<dom.Element> blockElements,
 }) {
   final units = <EpubMeasureUnit>[];
   if (!probe.attached || !probe.hasSize) return units;
@@ -290,7 +296,7 @@ List<EpubMeasureUnit> _collectTextUnits({
     try {
       index = EpubTextIndex.build(
         block: probe.element,
-        blockElements: blockElements,
+        inlineMeta: probe.inlineMeta,
         whitespace: probe.whitespace,
         plainText: plainText,
       );

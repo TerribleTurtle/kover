@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/css_engine.dart';
@@ -170,6 +173,33 @@ void main() {
           ]),
         );
       });
+
+      testWidgets('non-block widgets keep measurements', (tester) async {
+        final html = _preprocess(
+          '<div>'
+          '<h1><ruby>序章<rt>プロローグ</rt></ruby></h1>'
+          '<h2><span style="display: inline-block">Part I</span></h2>'
+          '<h3><span style="border: 1px solid">Tag</span></h3>'
+          '<div class="box" style="display: inline-block">Callout</div>'
+          '<p style="text-emphasis: sesame">強調文</p>'
+          '<ol><li class="a">Alpha</li><li class="b">Beta</li></ol>'
+          '</div>',
+        );
+        final result = await _measure(tester, html);
+        final units = result.measurements.units;
+        final baseHeight = tester
+            .getSize(find.text('序章', findRichText: true))
+            .height;
+
+        expect(
+          [for (final u in units) u.nodeIndex],
+          [
+            for (final s in 'h1,h2,h3,.box,p,.a,.b'.split(','))
+              _nodeIndex(html, s),
+          ],
+        );
+        expect(units.first.height, greaterThan(baseHeight));
+      });
     });
 
     testWidgets('a cross-paragraph highlight preserves paragraph spacing', (
@@ -260,6 +290,85 @@ void main() {
         expect(lines.last.bottomInset, greaterThanOrEqualTo(32));
       });
     });
+
+    group('stylesheet rules', () {
+      testWidgets('inline widgets and stylesheet rules yield line units', (
+        tester,
+      ) async {
+        final html = _preprocess(
+          '<style>'
+          '.r{display:inline-block} a{vertical-align:super} '
+          'b{border-bottom:1px dotted} .h{display:none}'
+          '</style>'
+          '<div>'
+          '<p>H<sub>2</sub>O and <a id="n">1</a> <b>t</b> '
+          '<span class="h">x</span></p>'
+          '<p><ruby>山<rp>(</rp><rt>や</rt><rp>)</rp></ruby> '
+          '<ruby>漢<rt>か</rt>字<rt>じ</rt></ruby> '
+          '<ruby class="r">漢<rt>か</rt>字<rt>じ</rt></ruby></p>'
+          '<p><span style="margin:1em 0;padding:0">A</span>'
+          '<span style="padding:0 4px">B</span></p>'
+          '</div>',
+        );
+        final result = await _measure(tester, html);
+        final units = result.measurements.units;
+        final expected = [
+          for (final p in html.querySelectorAll('p'))
+            int.parse(p.attributes[HtmlConstants.nodeIndexAttribute]!),
+        ];
+
+        expect(units.whereType<EpubLeafUnit>(), isEmpty);
+        expect({for (final u in units) u.nodeIndex}, containsAll(expected));
+      });
+    });
+
+    group('svg resources', () {
+      testWidgets('measures decoded svg height', (tester) async {
+        final svgBytes = Uint8List.fromList(
+          utf8.encode(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 180" '
+            'width="100" height="180">'
+            '<rect width="100" height="180" fill="#224466"/></svg>',
+          ),
+        );
+        final html = _preprocess(
+          '<div><img src="../Images/ornament 1.SVG?v=1#top"/></div>',
+        );
+
+        final result = await _measure(
+          tester,
+          html,
+          resources: {'../Images/ornament 1.SVG?v=1#top': svgBytes},
+          settleAsync: true,
+        );
+
+        final leaf = result.measurements.units.whereType<EpubLeafUnit>().single;
+        expect(leaf.nodeIndex, _nodeIndex(html, 'img'));
+        expect(leaf.bottom - leaf.top, greaterThanOrEqualTo(150));
+      });
+
+      testWidgets(
+        'settles when svg bytes are corrupt',
+        (tester) async {
+          final corruptSvg = Uint8List.fromList(utf8.encode('<svg><unclosed'));
+          final html = _preprocess(
+            '<div><p>Fallback text</p><img src="OEBPS/broken.svg"/></div>',
+          );
+
+          final result = await _measure(
+            tester,
+            html,
+            resources: {'OEBPS/broken.svg': corruptSvg},
+            settleAsync: true,
+          );
+
+          expect(
+            result.measurements.units.whereType<EpubLineUnit>(),
+            isNotEmpty,
+          );
+        },
+      );
+    });
   });
 }
 
@@ -282,7 +391,9 @@ Future<({EpubMeasurements measurements, Size viewport})> _measure(
   WidgetTester tester,
   dom.DocumentFragment html, {
   PaginatedEpubPageSettings settings = _settings,
+  Map<String, Uint8List> resources = const {},
   Size outerSize = const Size(320, 240),
+  bool settleAsync = false,
   Iterable<PaginatedEpubAnnotation> annotations = const [],
   Map<String, Map<String, String>> additionalStyles = const {},
 }) async {
@@ -298,6 +409,7 @@ Future<({EpubMeasurements measurements, Size viewport})> _measure(
           child: EpubMeasurementsCollector(
             html: html,
             settings: settings,
+            resources: resources,
             annotations: annotations.toList(growable: false),
             cssEngine: CssEngine(
               root: html,
@@ -314,6 +426,10 @@ Future<({EpubMeasurements measurements, Size viewport})> _measure(
     ),
   );
   await tester.pump();
+  for (var i = 0; settleAsync && measurements == null && i < 20; i++) {
+    await tester.runAsync(pumpEventQueue);
+    await tester.pump();
+  }
 
   expect(measurements, isNotNull, reason: 'collector did not report a value');
   return (measurements: measurements!, viewport: viewport!);

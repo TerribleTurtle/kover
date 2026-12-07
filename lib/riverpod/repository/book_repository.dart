@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:html/dom.dart';
 import 'package:kover/database/app_database.dart';
 import 'package:kover/models/book_chapter_model.dart';
+import 'package:kover/models/encoded_bytes.dart';
 import 'package:kover/models/image_model.dart';
 import 'package:kover/models/page_content.dart';
 import 'package:kover/models/pdf_model.dart';
@@ -66,7 +67,7 @@ class const BookRepository({
 
     final fonts = EpubFontParser.parse(root.querySelectorAll('style'));
     final imageKeys = EpubResourceNormalizer.collectEpubImageKeys(root);
-    final resources = <String, Uint8List>{};
+    final resources = <String, EncodedBytes>{};
     for (final key in imageKeys) {
       final resourceKey = StorageAdapter.chapterResourceKey(
         chapterId,
@@ -74,7 +75,7 @@ class const BookRepository({
       );
       final resourceBytes = await _storage.readBytes(resourceKey);
       if (resourceBytes != null && resourceBytes.isNotEmpty) {
-        resources[key] = resourceBytes;
+        resources[key] = EncodedBytes(resourceBytes);
       }
     }
 
@@ -95,7 +96,7 @@ class const BookRepository({
     page: page,
     fetch: () => _client.getImagePage(chapterId: chapterId, page: page),
     fromFile: (path) => ImageModel.file(path: path),
-    fromBytes: (bytes) => ImageModel(data: bytes),
+    fromBytes: (bytes) => ImageModel(data: EncodedBytes(bytes)),
   );
 
   Future<PdfModel> getPdf({required int chapterId}) => _readStoredOrRemote(
@@ -103,7 +104,7 @@ class const BookRepository({
     page: 0,
     fetch: () => _client.getPdf(chapterId: chapterId),
     fromFile: (path) => PdfModel.file(path: path),
-    fromBytes: (bytes) => PdfModel(data: bytes),
+    fromBytes: (bytes) => PdfModel(data: EncodedBytes(bytes)),
   );
 
   Future<T> _readStoredOrRemote<T>({

@@ -1,8 +1,8 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter/rendering.dart';
 import 'package:html/dom.dart' as dom;
+import 'package:kover/models/encoded_bytes.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/css_engine.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/factories/measuring_paginated_epub_widget_factory.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/measure/epub_measure_unit.dart';
@@ -25,7 +25,7 @@ class const EpubMeasurements({
 class EpubMeasurementsCollector extends StatelessWidget {
   final dom.DocumentFragment html;
   final PaginatedEpubPageSettings settings;
-  final Map<String, Uint8List> resources;
+  final Map<String, EncodedBytes> resources;
   final List<PaginatedEpubAnnotation> annotations;
   final CssEngine cssEngine;
   final BoxConstraints constraints;
@@ -76,7 +76,7 @@ class EpubMeasurementsCollector extends StatelessWidget {
 class _EpubMeasureContent extends StatefulWidget {
   final dom.DocumentFragment html;
   final PaginatedEpubPageSettings settings;
-  final Map<String, Uint8List> resources;
+  final Map<String, EncodedBytes> resources;
   final List<PaginatedEpubAnnotation> annotations;
   final CssEngine cssEngine;
   final Size viewport;

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:kover/database/app_database.dart';
 import 'package:kover/database/dao/chapters_dao.dart';
 import 'package:kover/models/chapter_model.dart';
+import 'package:kover/models/encoded_bytes.dart';
 import 'package:kover/models/enums/order_by_option.dart';
 import 'package:kover/models/enums/sort_direction.dart';
 import 'package:kover/models/image_model.dart';
@@ -133,13 +134,13 @@ class const ChaptersRepository({
           if (cover != null) {
             final bytes = await _storage.readBytes(cover.path);
             if (bytes != null && bytes.isNotEmpty) {
-              return ImageModel(data: bytes);
+              return ImageModel(data: EncodedBytes(bytes));
             }
           }
           try {
             final remoteCover = await _client.getChapterCover(chapterId);
             if (remoteCover != null) {
-              return ImageModel(data: remoteCover);
+              return ImageModel(data: EncodedBytes(remoteCover));
             }
           } catch (e, stacktrace) {
             log.error(

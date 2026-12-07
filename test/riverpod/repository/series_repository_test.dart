@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kover/database/app_database.dart';
 import 'package:kover/database/dao/series_dao.dart';
+import 'package:kover/models/encoded_bytes.dart';
 import 'package:kover/models/enums/format.dart';
 import 'package:kover/models/enums/library_type.dart';
 import 'package:kover/models/image_model.dart';
@@ -340,7 +341,10 @@ void main() {
 
       final fallback = await repo.watchSeriesCover(5).first;
 
-      expect(fallback, ImageModel(data: Uint8List.fromList([7, 8, 9])));
+      expect(
+        fallback,
+        ImageModel(data: EncodedBytes(Uint8List.fromList([7, 8, 9]))),
+      );
       expect(
         await db.seriesDao.seriesCover(seriesId: 5).getSingleOrNull(),
         isNotNull,
@@ -413,7 +417,7 @@ void main() {
       addTearDown(sub.cancel);
       await pumpEventQueue();
       expect(emissions, [
-        ImageModel(data: Uint8List.fromList([1, 2, 3])),
+        ImageModel(data: EncodedBytes(Uint8List.fromList([1, 2, 3]))),
       ]);
 
       await storage.writeBytes(path, Uint8List.fromList([4, 5, 6]));
@@ -436,8 +440,8 @@ void main() {
       );
       await pumpEventQueue();
       expect(emissions, [
-        ImageModel(data: Uint8List.fromList([1, 2, 3])),
-        ImageModel(data: Uint8List.fromList([4, 5, 6])),
+        ImageModel(data: EncodedBytes(Uint8List.fromList([1, 2, 3]))),
+        ImageModel(data: EncodedBytes(Uint8List.fromList([4, 5, 6]))),
       ]);
     });
   });

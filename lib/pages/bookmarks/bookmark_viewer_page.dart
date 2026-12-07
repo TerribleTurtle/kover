@@ -229,7 +229,8 @@ class _ViewerBody extends HookConsumerWidget {
                           zoomed ? next.add(index) : next.remove(index);
                           zoomedIndexes.value = next;
                         },
-                        child: image.buildImage(
+                        child: Image(
+                          image: image.imageProvider(),
                           fit: BoxFit.contain,
                           gaplessPlayback: true,
                         ),

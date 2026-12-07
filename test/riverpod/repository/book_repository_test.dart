@@ -7,6 +7,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:html/dom.dart';
 import 'package:kover/database/app_database.dart';
+import 'package:kover/models/encoded_bytes.dart';
 import 'package:kover/models/enums/age_rating.dart';
 import 'package:kover/models/enums/format.dart';
 import 'package:kover/models/enums/publication_status.dart';
@@ -129,11 +130,11 @@ void main() {
 
     expect(
       await repo.getImagePage(chapterId: 10, page: 0),
-      ImageModel(data: Uint8List.fromList([1, 2])),
+      ImageModel(data: EncodedBytes(Uint8List.fromList([1, 2]))),
     );
     expect(
       await repo.getPdf(chapterId: 20),
-      isA<BytesPdfModel>().having((m) => m.data, 'data', [3, 4]),
+      isA<BytesPdfModel>().having((m) => m.data.bytes, 'data', [3, 4]),
     );
   });
 
@@ -160,9 +161,9 @@ void main() {
 
     expect(content.fonts.map((f) => f.url).toList(), ['fonts/f.ttf']);
     expect(content.resources.keys.toList(), ['images/present.png']);
-    expect(content.resources['images/present.png'], [7, 8]);
+    expect(content.resources['images/present.png']?.bytes, [7, 8]);
     expect(
-      () => content.resources['other'] = Uint8List(0),
+      () => content.resources['other'] = EncodedBytes(Uint8List(0)),
       throwsUnsupportedError,
     );
   });
@@ -247,10 +248,13 @@ void main() {
     final pdf = await repo.getPdf(chapterId: 20);
     final epub = await repo.getEpubPage(chapterId: 30, page: 0);
 
-    expect(image, ImageModel(data: Uint8List.fromList([1, 2, 3])));
+    expect(
+      image,
+      ImageModel(data: EncodedBytes(Uint8List.fromList([1, 2, 3]))),
+    );
     expect(
       pdf,
-      isA<BytesPdfModel>().having((m) => m.data, 'data', [4, 5, 6]),
+      isA<BytesPdfModel>().having((m) => m.data.bytes, 'data', [4, 5, 6]),
     );
     expect(epub.root.outerHtml, contains('remote'));
     expect(await database.downloadDao.downloadedPageNumbers(chapterId: 10), {

@@ -129,7 +129,8 @@ class HorizontalPagedReader extends HookConsumerWidget {
                               : nextZoomedPageIndexes.remove(index);
                           zoomedPageIndexes.value = nextZoomedPageIndexes;
                         },
-                        child: page.buildImage(
+                        child: Image(
+                          image: page.imageProvider(),
                           fit: switch (data.settings.scaleType) {
                             .contain => .contain,
                             .fitWidth => .fitWidth,

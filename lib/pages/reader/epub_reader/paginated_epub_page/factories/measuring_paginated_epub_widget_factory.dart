@@ -1,5 +1,4 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/factories/paginated_epub_widget_factory.dart';
@@ -114,16 +113,11 @@ class MeasuringPaginatedEpubWidgetFactory({
         key: ValueKey(child.image),
         provider: child.image,
         onEnter: () => _pendingImages++,
-        onExit: _onPendingImageSettled,
+        onExit: () {
+          _pendingImages--;
+          if (_pendingImages == 0) onChanged?.call();
+        },
         child: child,
-      );
-    } else if (child is SvgPicture) {
-      tracked = _EpubSvgLoadTracker(
-        key: ValueKey(child.bytesLoader),
-        bytesLoader: child.bytesLoader,
-        fit: child.fit,
-        onEnter: () => _pendingImages++,
-        onExit: _onPendingImageSettled,
       );
     }
 
@@ -132,11 +126,6 @@ class MeasuringPaginatedEpubWidgetFactory({
       element: meta.element,
       child: tracked,
     );
-  }
-
-  void _onPendingImageSettled() {
-    _pendingImages--;
-    if (_pendingImages == 0) onChanged?.call();
   }
 
   static int? _nodeIndex(dom.Element element) {
@@ -223,61 +212,5 @@ class _EpubImageLoadTrackerState extends State<_EpubImageLoadTracker> {
   @override
   Widget build(BuildContext context) {
     return widget.child;
-  }
-}
-
-class _EpubSvgLoadTracker extends StatefulWidget {
-  final BytesLoader bytesLoader;
-  final BoxFit fit;
-  final void Function() onEnter;
-  final void Function() onExit;
-
-  const new({
-    super.key,
-    required this.bytesLoader,
-    required this.fit,
-    required this.onEnter,
-    required this.onExit,
-  });
-
-  @override
-  State<_EpubSvgLoadTracker> createState() => _EpubSvgLoadTrackerState();
-}
-
-class _EpubSvgLoadTrackerState extends State<_EpubSvgLoadTracker> {
-  var _settled = false;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.onEnter();
-  }
-
-  void _settle() {
-    if (_settled) return;
-    _settled = true;
-    widget.onExit();
-  }
-
-  @override
-  void dispose() {
-    _settle();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SvgPicture(
-      widget.bytesLoader,
-      fit: widget.fit,
-      imageBuilder: (_, child) {
-        _settle();
-        return child;
-      },
-      errorBuilder: (_, _, _) {
-        _settle();
-        return widget0;
-      },
-    );
   }
 }

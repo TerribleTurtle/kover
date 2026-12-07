@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 import 'package:html/dom.dart' as dom;
+import 'package:kover/models/encoded_bytes.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/css_engine.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/epub_anchor_target.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/factories/paginated_epub_widget_factory.dart';
@@ -125,8 +125,8 @@ void main() {
       test('resolves bundled resource urls', () {
         final factory = PaginatedEpubWidgetFactory(
           resources: {
-            '../Images/cover 1.png': _pngBytes,
-            'OEBPS/diagram.svg#layer': _svgBytes,
+            '../Images/cover 1.png': EncodedBytes(_pngBytes),
+            'OEBPS/diagram.svg#layer': EncodedBytes(_svgBytes),
           },
         );
 
@@ -136,7 +136,7 @@ void main() {
         );
         expect(
           factory.urlFull('OEBPS/diagram.svg#layer'),
-          'OEBPS/diagram.svg#layer',
+          isNull,
         );
         expect(factory.urlFull('OEBPS/missing.png'), isNull);
       });
@@ -144,9 +144,9 @@ void main() {
       test('skips svg and unknown urls', () {
         final factory = PaginatedEpubWidgetFactory(
           resources: {
-            'OEBPS/photo.png': _pngBytes,
-            'OEBPS/empty.png': Uint8List(0),
-            'OEBPS/icon.SVG?v=1#top': _svgBytes,
+            'OEBPS/photo.png': EncodedBytes(_pngBytes),
+            'OEBPS/empty.png': EncodedBytes(Uint8List(0)),
+            'OEBPS/icon.SVG?v=1#top': EncodedBytes(_svgBytes),
           },
         );
 
@@ -172,8 +172,8 @@ void main() {
       test('matches svg extension on path only', () {
         final factory = PaginatedEpubWidgetFactory(
           resources: {
-            'OEBPS/photo.png?from=cover.svg': _pngBytes,
-            '../Images/vec 1.SVG?x=1#id': _svgBytes,
+            'OEBPS/photo.png?from=cover.svg': EncodedBytes(_pngBytes),
+            '../Images/vec 1.SVG?x=1#id': EncodedBytes(_svgBytes),
           },
         );
 
@@ -197,7 +197,9 @@ void main() {
         );
       });
 
-      testWidgets('renders raster and svg resources', (tester) async {
+      testWidgets('renders raster resources and skips bundled svg urls', (
+        tester,
+      ) async {
         const html =
             '<div style="background-image: url(\'OEBPS/bg.svg\'); '
             'width: 80px; height: 40px"></div>'
@@ -210,23 +212,20 @@ void main() {
           html,
           const Size(300, 600),
           resources: {
-            'OEBPS/bg.svg': _svgBytes,
-            '../Images/fig 1.png': _pngBytes,
-            '../Images/vec 1.SVG?x=1#id': _svgBytes,
-            'OEBPS/broken.svg': Uint8List.fromList(utf8.encode('<svg><bad')),
+            'OEBPS/bg.svg': EncodedBytes(_svgBytes),
+            '../Images/fig 1.png': EncodedBytes(_pngBytes),
+            '../Images/vec 1.SVG?x=1#id': EncodedBytes(_svgBytes),
+            'OEBPS/broken.svg': EncodedBytes(
+              Uint8List.fromList(utf8.encode('<svg><bad')),
+            ),
           },
-          settleSvg: true,
         );
 
         expect(tester.takeException(), isNull);
+        expect(find.byType(Image), findsOneWidget);
         final image = tester.widget<Image>(find.byType(Image));
         expect(image.image, isA<MemoryImage>());
         expect(image.fit, BoxFit.contain);
-        final svgFinder = find.byType(SvgPicture);
-        expect(svgFinder, findsNWidgets(2));
-        expect(tester.widget<SvgPicture>(svgFinder.first).fit, BoxFit.contain);
-        expect(tester.getSize(svgFinder.first), const Size(300, 150));
-        expect(tester.getSize(svgFinder.last), Size.zero);
       });
 
       testWidgets(
@@ -238,7 +237,7 @@ void main() {
           final engine = CssEngine(root: dom.DocumentFragment.html(html));
 
           Future<void> pumpContent(
-            Map<String, Uint8List> resources, {
+            Map<String, EncodedBytes> resources, {
             List<PaginatedEpubAnnotation> annotations = const [],
           }) async {
             await tester.pumpWidget(
@@ -258,11 +257,13 @@ void main() {
             await tester.pump();
           }
 
-          await pumpContent({'OEBPS/fig.png': _pngBytes});
+          await pumpContent({'OEBPS/fig.png': EncodedBytes(_pngBytes)});
           final first = tester.widget<Image>(find.byType(Image)).image;
           expect((first as MemoryImage).bytes, same(_pngBytes));
 
-          final updatedResources = {'OEBPS/fig.png': _altPngBytes};
+          final updatedResources = {
+            'OEBPS/fig.png': EncodedBytes(_altPngBytes),
+          };
           await pumpContent(updatedResources);
           final updated = tester.widget<Image>(find.byType(Image)).image;
           expect((updated as MemoryImage).bytes, same(_altPngBytes));
@@ -499,9 +500,8 @@ Future<void> _pumpHtml(
   String html,
   Size viewport, {
   Map<String, Map<String, String>> additionalStyles = const {},
-  Map<String, Uint8List> resources = const {},
+  Map<String, EncodedBytes> resources = const {},
   bool removeParagraphIndent = false,
-  bool settleSvg = false,
   void Function(EpubAnchorTarget)? onAnchorTap,
   Iterable<PaginatedEpubAnnotation> annotations = const [],
   void Function(PaginatedEpubAnnotation)? onAnnotationTap,
@@ -534,23 +534,6 @@ Future<void> _pumpHtml(
       ),
     ),
   );
-  if (settleSvg) {
-    for (
-      var i = 0;
-      i < 20 &&
-          find
-              .descendant(
-                of: find.byType(SvgPicture),
-                matching: find.byType(LimitedBox),
-              )
-              .evaluate()
-              .isNotEmpty;
-      i++
-    ) {
-      await tester.runAsync(pumpEventQueue);
-      await tester.pump();
-    }
-  }
   await tester.pumpAndSettle();
 }
 

@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' hide CancellationException, Expression;
 import 'package:html/parser.dart';
 import 'package:kover/api/openapi.swagger.dart';
 import 'package:kover/database/app_database.dart';
+import 'package:kover/models/encoded_bytes.dart';
 import 'package:kover/models/page_content.dart';
 import 'package:kover/utils/cancellation_token.dart';
 import 'package:kover/utils/epub_font_parser.dart';
@@ -121,7 +122,7 @@ class const BookSyncOperations({
       return PageContent(root: frag, fonts: fonts);
     }
 
-    final resources = <String, Uint8List>{};
+    final resources = <String, EncodedBytes>{};
     final pool = Pool(4);
     var failed = false;
     try {
@@ -136,7 +137,7 @@ class const BookSyncOperations({
                 cancellationToken: cancellationToken,
               );
               if (bytes != null) {
-                resources[key] = bytes;
+                resources[key] = EncodedBytes(bytes);
               }
             } on CancellationException {
               failed = true;

@@ -112,7 +112,8 @@ class BookmarkPreviewCard extends ConsumerWidget {
                   );
                   return const _BookmarkPlaceholder();
                 },
-                data: (data) => data.buildImage(
+                data: (data) => Image(
+                  image: data.imageProvider(),
                   fit: .cover,
                   width: double.infinity,
                   height: double.infinity,

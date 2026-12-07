@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:kover/models/pdf_model.dart';
 import 'package:kover/pages/reader/overlay/reader_overlay.dart';
 import 'package:kover/pages/reader/pdf_reader/horizontal_page_layout.dart';
 import 'package:kover/pages/reader/pdf_reader/pdf_reader_provider.dart';
@@ -12,6 +11,7 @@ import 'package:kover/riverpod/providers/book.dart';
 import 'package:kover/riverpod/providers/reader/reader_navigation.dart';
 import 'package:kover/utils/constants/kover_icons.dart';
 import 'package:kover/utils/constants/layout_constants.dart';
+import 'package:kover/utils/extensions/pdf_model.dart';
 import 'package:kover/widgets/util/async_value.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -238,21 +238,12 @@ class PdfReader extends HookConsumerWidget {
                     : null,
               );
 
-              final content = switch (pdf) {
-                BytesPdfModel(data: final bytes) => PdfViewer.data(
-                  bytes,
-                  controller: controller,
-                  sourceName: chapterId.toString(),
-                  initialPageNumber: initialPageNumber,
-                  params: params,
-                ),
-                FilePdfModel(:final path) => PdfViewer.file(
-                  path,
-                  controller: controller,
-                  initialPageNumber: initialPageNumber,
-                  params: params,
-                ),
-              };
+              final content = PdfViewer(
+                pdf.documentRef(sourceName: chapterId.toString()),
+                controller: controller,
+                initialPageNumber: initialPageNumber,
+                params: params,
+              );
 
               if (data.settings.ignoreSafeAreas) {
                 return content;

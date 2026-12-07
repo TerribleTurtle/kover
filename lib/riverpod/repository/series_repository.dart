@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:kover/database/app_database.dart';
 import 'package:kover/database/dao/series_metadata_dao.dart';
+import 'package:kover/models/encoded_bytes.dart';
 import 'package:kover/models/enums/sort_direction.dart';
 import 'package:kover/models/image_model.dart';
 import 'package:kover/models/series_model.dart';
@@ -155,13 +156,13 @@ class const SeriesRepository({
           if (cover != null) {
             final bytes = await _storage.readBytes(cover.path);
             if (bytes != null && bytes.isNotEmpty) {
-              return ImageModel(data: bytes);
+              return ImageModel(data: EncodedBytes(bytes));
             }
           }
           try {
             final remoteCover = await _client.getSeriesCover(seriesId);
             if (remoteCover != null) {
-              return ImageModel(data: remoteCover);
+              return ImageModel(data: EncodedBytes(remoteCover));
             }
           } catch (e, stacktrace) {
             log.error(

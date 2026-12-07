@@ -1,13 +1,12 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:csslib/parser.dart' as css;
 import 'package:csslib/visitor.dart' as css;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 import 'package:html/dom.dart' as dom;
+import 'package:kover/models/encoded_bytes.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/epub_anchor_target.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/paginated_epub_annotation.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/selection/epub_selection_registry.dart';
@@ -20,7 +19,7 @@ final _svgUrlRegExp = RegExp(r'^[^?#]*\.svg(?:[?#]|$)', caseSensitive: false);
 class PaginatedEpubWidgetFactory({
   final Size viewport = const Size(double.infinity, double.infinity),
   final bool removeParagraphIndent = false,
-  final Map<String, Uint8List> resources = const {},
+  final Map<String, EncodedBytes> resources = const {},
   final void Function(EpubAnchorTarget)? onAnchorTap,
   Iterable<PaginatedEpubAnnotation> annotations = const [],
   final void Function(PaginatedEpubAnnotation)? onAnnotationTap,
@@ -135,14 +134,14 @@ class PaginatedEpubWidgetFactory({
 
   @override
   String? urlFull(String url) {
-    if (resources.containsKey(url)) return url;
+    if (!_isSvgUrl(url) && resources.containsKey(url)) return url;
     return super.urlFull(url);
   }
 
   @override
   ImageProvider? imageProviderFromNetwork(String url) {
     if (_isSvgUrl(url)) return null;
-    if (resources[url] case final bytes?) {
+    if (resources[url] case EncodedBytes(:final bytes)) {
       return bytes.isEmpty ? null : MemoryImage(bytes);
     }
 
@@ -158,20 +157,6 @@ class PaginatedEpubWidgetFactory({
 
   @override
   Widget? buildImageWidget(BuildTree meta, ImageSource src) {
-    if (resources[src.url] case final bytes?) {
-      if (bytes.isEmpty) return null;
-      if (_isSvgUrl(src.url)) {
-        final semanticLabel = src.image?.alt ?? src.image?.title;
-        return SvgPicture.memory(
-          bytes,
-          fit: viewport.height.isFinite ? .contain : .fill,
-          semanticsLabel: semanticLabel,
-          excludeFromSemantics: semanticLabel == null,
-          errorBuilder: (_, _, _) => widget0,
-        );
-      }
-    }
-
     final image = super.buildImageWidget(meta, src);
     if (image is! Image || !viewport.height.isFinite) return image;
 

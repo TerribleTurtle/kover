@@ -286,9 +286,9 @@ class _RenderImage extends StatelessWidget {
                 MediaQuery.of(context).devicePixelRatio)
             .ceil();
 
-    return image.buildImage(
+    return Image(
+      image: image.imageProvider(cacheWidth: cacheWidth),
       fit: BoxFit.fitWidth,
-      cacheWidth: cacheWidth,
     );
   }
 }

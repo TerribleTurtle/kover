@@ -251,7 +251,7 @@ class DownloadRepository({
         sha256.convert(utf8.encode(entry.key)).toString(),
       );
       if (await _storage.exists(resourcePath)) continue;
-      await _storage.writeBytes(resourcePath, entry.value);
+      await _storage.writeBytes(resourcePath, entry.value.bytes);
     }
     await _fontsRepository.saveFonts(
       chapterId: chapterId,

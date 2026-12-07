@@ -1,18 +1,11 @@
-import 'dart:typed_data';
+import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:kover/models/encoded_bytes.dart';
 
-sealed class PdfModel {
-  const new _();
+part 'pdf_model.freezed.dart';
 
-  const factory PdfModel({required Uint8List data}) = BytesPdfModel;
+@freezed
+sealed class PdfModel with _$PdfModel {
+  const factory PdfModel({required EncodedBytes data}) = BytesPdfModel;
 
   const factory PdfModel.file({required String path}) = FilePdfModel;
-}
-
-final class const BytesPdfModel({required final Uint8List data})
-    extends PdfModel {
-  this : super._();
-}
-
-final class const FilePdfModel({required final String path}) extends PdfModel {
-  this : super._();
 }

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:kover/api/openapi.swagger.dart';
+import 'package:kover/models/encoded_bytes.dart';
 import 'package:kover/sync/book_sync_operations.dart';
 import 'package:kover/utils/cancellation_token.dart';
 
@@ -327,9 +328,9 @@ void main() {
     expect(requestedFiles.toSet(), {'img/a.png', 'img/missing.png'});
     expect(requestedFiles.where((f) => f == 'img/a.png'), hasLength(1));
     expect(content.resources.keys.toList(), ['img/a.png']);
-    expect(content.resources['img/a.png'], [137, 80, 78, 71]);
+    expect(content.resources['img/a.png']?.bytes, [137, 80, 78, 71]);
     expect(
-      () => content.resources['x'] = Uint8List(0),
+      () => content.resources['x'] = EncodedBytes(Uint8List(0)),
       throwsUnsupportedError,
     );
   });
@@ -399,7 +400,7 @@ void main() {
     final content = await ops.getPageContent(chapterId: 5, page: 0);
 
     expect(content.resources.keys.toList(), ['ok.png']);
-    expect(content.resources['ok.png'], [9, 8]);
+    expect(content.resources['ok.png']?.bytes, [9, 8]);
   });
 
   test('returns null for missing or empty resources', () async {

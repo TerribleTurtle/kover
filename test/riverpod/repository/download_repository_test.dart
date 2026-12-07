@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:html/dom.dart';
 import 'package:kover/api/openapi.swagger.dart';
 import 'package:kover/database/app_database.dart';
+import 'package:kover/models/encoded_bytes.dart';
 import 'package:kover/models/font_face.dart';
 import 'package:kover/models/page_content.dart';
 import 'package:kover/riverpod/repository/download_repository.dart';
@@ -347,7 +348,7 @@ void main() {
         root: DocumentFragment.html('<p><img src="img/p.png"/></p>'),
         fonts: const [face],
         resources: {
-          'img/p.png': Uint8List.fromList([1, 2]),
+          'img/p.png': EncodedBytes(Uint8List.fromList([1, 2])),
         },
       ),
     );

@@ -298,10 +298,10 @@ class _RenderPage extends ConsumerWidget {
       data: (data) {
         return _OrientationDetector(
           alignment: alignment,
-          image: data.buildImage(
+          image: Image(
+            image: data.imageProvider(cacheWidth: imageCacheWidth),
             fit: .contain,
             alignment: alignment,
-            cacheWidth: imageCacheWidth,
           ),
           onRendered: (size) async {
             await ref

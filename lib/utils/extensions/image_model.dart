@@ -6,30 +6,14 @@ import 'package:flutter/widgets.dart';
 import 'package:kover/models/image_model.dart';
 
 extension ImageModelExtension on ImageModel {
-  /// Builds an [Image] widget from memory bytes or a local file path.
-  Image buildImage({
-    BoxFit? fit,
-    AlignmentGeometry alignment = .center,
-    double? width,
-    double? height,
-    int? cacheWidth,
-    bool gaplessPlayback = false,
-    ImageErrorWidgetBuilder? errorBuilder,
-  }) => Image(
-    image: ResizeImage.resizeIfNeeded(
-      cacheWidth,
-      null,
-      switch (this) {
-        BytesImageModel(:final data) => MemoryImage(data),
-        FileImageModel(:final path) => FileImage(File(path)),
-      },
-    ),
-    fit: fit,
-    alignment: alignment,
-    width: width,
-    height: height,
-    gaplessPlayback: gaplessPlayback,
-    errorBuilder: errorBuilder,
+  /// Returns an [ImageProvider] backed by memory bytes or a local file path.
+  ImageProvider imageProvider({int? cacheWidth}) => ResizeImage.resizeIfNeeded(
+    cacheWidth,
+    null,
+    switch (this) {
+      BytesImageModel(:final data) => MemoryImage(data.bytes),
+      FileImageModel(:final path) => FileImage(File(path)),
+    },
   );
 
   /// Decodes the first frame into [ui.Image] and disposes native handles.
@@ -37,7 +21,7 @@ extension ImageModelExtension on ImageModel {
     FutureOr<T> Function(ui.Image image) action,
   ) => switch (this) {
     BytesImageModel(:final data) => _decodeBuffer(
-      ui.ImmutableBuffer.fromUint8List(data),
+      ui.ImmutableBuffer.fromUint8List(data.bytes),
       action,
     ),
     FileImageModel(:final path) => _decodeBuffer(

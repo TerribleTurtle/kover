@@ -1,9 +1,8 @@
-import 'dart:typed_data';
-
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:kover/generated/l10n/app_localizations.dart';
 import 'package:kover/models/annotation_draft.dart';
+import 'package:kover/models/encoded_bytes.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/epub_anchor_target.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/measure/epub_measurements_collector.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/paginated_epub_annotation.dart';
@@ -24,7 +23,7 @@ class PaginatedEpubPage extends HookWidget {
   final PaginatedEpubPageController controller;
   final dom.DocumentFragment html;
   final PaginatedEpubPageSettings settings;
-  final Map<String, Uint8List> resources;
+  final Map<String, EncodedBytes> resources;
   final List<PaginatedEpubAnnotation> annotations;
   final String? resumeScrollId;
   final void Function(bool selected)? onSelectionChanged;

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kover/models/encoded_bytes.dart';
 import 'package:kover/models/image_model.dart';
 import 'package:kover/utils/extensions/image_model.dart';
 import 'package:path/path.dart' as p;
@@ -14,12 +15,16 @@ final _sample2x3Png = base64Decode(
 
 void main() {
   test('compares sampled bytes and file paths', () {
-    final emptyA = ImageModel(data: Uint8List(0));
-    final emptyB = ImageModel(data: Uint8List(0));
-    final first = ImageModel(data: Uint8List.fromList([10, 20, 30, 40, 50]));
-    final same = ImageModel(data: Uint8List.fromList([10, 20, 30, 40, 50]));
+    final emptyA = ImageModel(data: EncodedBytes(Uint8List(0)));
+    final emptyB = ImageModel(data: EncodedBytes(Uint8List(0)));
+    final first = ImageModel(
+      data: EncodedBytes(Uint8List.fromList([10, 20, 30, 40, 50])),
+    );
+    final same = ImageModel(
+      data: EncodedBytes(Uint8List.fromList([10, 20, 30, 40, 50])),
+    );
     final midDiff = ImageModel(
-      data: Uint8List.fromList([10, 20, 99, 40, 50]),
+      data: EncodedBytes(Uint8List.fromList([10, 20, 99, 40, 50])),
     );
     const fileA = ImageModel.file(path: 'chapters/1/0');
     const fileB = ImageModel.file(path: 'chapters/1/0');
@@ -50,9 +55,12 @@ void main() {
       final corrupt = File(p.join(tempDir.path, 'corrupt.png'));
       await corrupt.writeAsBytes(const [1, 2, 3, 4]);
 
-      final bytesSize = await ImageModel(data: _sample2x3Png).decodeImage(
-        (image) => Size(image.width.toDouble(), image.height.toDouble()),
-      );
+      final bytesSize =
+          await ImageModel(
+            data: EncodedBytes(_sample2x3Png),
+          ).decodeImage(
+            (image) => Size(image.width.toDouble(), image.height.toDouble()),
+          );
       final fileSize = await ImageModel.file(path: file.path).decodeImage(
         (image) => Size(image.width.toDouble(), image.height.toDouble()),
       );
@@ -61,7 +69,7 @@ void main() {
       expect(fileSize, const Size(2, 3));
       await expectLater(
         ImageModel(
-          data: Uint8List.fromList(const [1, 2, 3, 4]),
+          data: EncodedBytes(Uint8List.fromList(const [1, 2, 3, 4])),
         ).decodeImage((image) => image.width),
         throwsA(anything),
       );

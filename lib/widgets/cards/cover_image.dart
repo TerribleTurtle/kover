@@ -224,7 +224,8 @@ class PlaceholderCoverImage extends StatelessWidget {
           : const SizedBox.shrink();
     }
 
-    return image!.buildImage(
+    return Image(
+      image: image!.imageProvider(),
       fit: fit,
       height: height,
       width: width,

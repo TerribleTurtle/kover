@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
+import 'package:kover/models/encoded_bytes.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/css_engine.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/epub_anchor_target.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/factories/paginated_epub_widget_factory.dart';
@@ -14,7 +13,7 @@ import 'package:material_ui/material_ui.dart';
 class PaginatedEpubPageContent extends StatelessWidget {
   final String html;
   final PaginatedEpubPageSettings settings;
-  final Map<String, Uint8List> resources;
+  final Map<String, EncodedBytes> resources;
   final List<PaginatedEpubAnnotation> annotations;
   final Size viewport;
   final CssEngine cssEngine;

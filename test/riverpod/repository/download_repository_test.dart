@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
 import 'package:fake_async/fake_async.dart';
@@ -18,7 +19,6 @@ import 'package:kover/sync/chapter_sync_operations.dart';
 import 'package:kover/sync/series_sync_operations.dart';
 import 'package:kover/sync/volume_sync_operations.dart';
 import 'package:kover/utils/cancellation_token.dart';
-import 'package:kover/utils/sha256_hex.dart';
 import 'package:kover/utils/storage/storage_adapter.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
@@ -274,6 +274,59 @@ void main() {
     expect(await storage.readBytes(StorageAdapter.chapterPageKey(1, 1)), [11]);
   });
 
+  test('keeps completed page indexed when sibling page fails', () async {
+    when(chapterClient.getChapter(1)).thenAnswer((_) async => chapterDto());
+    when(
+      volumeClient.getVolume(2),
+    ).thenAnswer((_) async => const VolumeDto(id: 2, seriesId: 3));
+    when(
+      bookClient.streamImagePage(
+        chapterId: 1,
+        page: 0,
+        cancellationToken: anyNamed('cancellationToken'),
+      ),
+    ).thenAnswer((_) => Stream.value(const [10]));
+    when(
+      bookClient.streamImagePage(
+        chapterId: 1,
+        page: 1,
+        cancellationToken: anyNamed('cancellationToken'),
+      ),
+    ).thenAnswer((_) => Stream.error(Exception('offline')));
+
+    await expectLater(
+      repository.downloadChapter(chapterId: 1),
+      throwsException,
+    );
+
+    expect(
+      await database.downloadDao.downloadedPageNumbers(chapterId: 1),
+      {0},
+    );
+
+    when(
+      bookClient.streamImagePage(
+        chapterId: 1,
+        page: 1,
+        cancellationToken: anyNamed('cancellationToken'),
+      ),
+    ).thenAnswer((_) => Stream.value(const [11]));
+
+    await repository.downloadChapter(chapterId: 1);
+
+    verify(
+      bookClient.streamImagePage(
+        chapterId: 1,
+        page: 0,
+        cancellationToken: anyNamed('cancellationToken'),
+      ),
+    ).called(1);
+    expect(
+      await database.downloadDao.downloadedPageNumbers(chapterId: 1),
+      {0, 1},
+    );
+  });
+
   test('downloads epub html, resources, fonts, and missing covers', () async {
     const face = FontFace(family: 'Book', url: 'fonts/b.ttf');
     when(chapterClient.getChapter(5)).thenAnswer(
@@ -318,7 +371,10 @@ void main() {
     );
     expect(
       await storage.readBytes(
-        StorageAdapter.chapterResourceKey(5, sha256Hex('img/p.png')),
+        StorageAdapter.chapterResourceKey(
+          5,
+          sha256.convert(utf8.encode('img/p.png')).toString(),
+        ),
       ),
       [1, 2],
     );

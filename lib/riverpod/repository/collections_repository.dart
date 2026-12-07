@@ -115,7 +115,7 @@ class const CollectionsRepository({
         return CollectionCoversCompanion.insert(
           collectionId: Value(id),
           path: path,
-          updatedAt: DateTime.timestamp().microsecondsSinceEpoch,
+          lastModified: DateTime.timestamp(),
         );
       },
       upsertCallback: (batch) =>

@@ -1,11 +1,12 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kover/models/font_face.dart';
 import 'package:kover/riverpod/repository/font_repository.dart';
 import 'package:kover/sync/book_sync_operations.dart';
 import 'package:kover/utils/cancellation_token.dart';
-import 'package:kover/utils/sha256_hex.dart';
 import 'package:kover/utils/storage/storage_adapter.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
@@ -33,7 +34,10 @@ void main() {
       test(
         'when the font is cached, then returns the cached bytes',
         () async {
-          final key = StorageAdapter.chapterResourceKey(7, sha256Hex(face.url));
+          final key = StorageAdapter.chapterResourceKey(
+            7,
+            sha256.convert(utf8.encode(face.url)).toString(),
+          );
           await storage.writeBytes(key, Uint8List.fromList([9, 9]));
 
           final data = await repository.getFontData(chapterId: 7, font: face);
@@ -53,7 +57,7 @@ void main() {
         () async {
           final otherKey = StorageAdapter.chapterResourceKey(
             1,
-            sha256Hex(face.url),
+            sha256.convert(utf8.encode(face.url)).toString(),
           );
           await storage.writeBytes(otherKey, Uint8List.fromList([9, 9]));
           when(
@@ -67,7 +71,10 @@ void main() {
               .called(1);
           expect(
             await storage.exists(
-              StorageAdapter.chapterResourceKey(2, sha256Hex(face.url)),
+              StorageAdapter.chapterResourceKey(
+                2,
+                sha256.convert(utf8.encode(face.url)).toString(),
+              ),
             ),
             isFalse,
           );
@@ -125,7 +132,10 @@ void main() {
 
           await repository.saveFonts(chapterId: 4, fonts: [face]);
 
-          final key = StorageAdapter.chapterResourceKey(4, sha256Hex(face.url));
+          final key = StorageAdapter.chapterResourceKey(
+            4,
+            sha256.convert(utf8.encode(face.url)).toString(),
+          );
           expect(await storage.readBytes(key), fontBytes);
         },
       );
@@ -133,7 +143,10 @@ void main() {
       test(
         'when a font is already cached, then does not fetch it again',
         () async {
-          final key = StorageAdapter.chapterResourceKey(4, sha256Hex(face.url));
+          final key = StorageAdapter.chapterResourceKey(
+            4,
+            sha256.convert(utf8.encode(face.url)).toString(),
+          );
           await storage.writeBytes(key, fontBytes);
 
           await repository.saveFonts(chapterId: 4, fonts: [face]);
@@ -181,19 +194,28 @@ void main() {
 
           expect(
             await storage.exists(
-              StorageAdapter.chapterResourceKey(4, sha256Hex(extFace.url)),
+              StorageAdapter.chapterResourceKey(
+                4,
+                sha256.convert(utf8.encode(extFace.url)).toString(),
+              ),
             ),
             isFalse,
           );
           expect(
             await storage.exists(
-              StorageAdapter.chapterResourceKey(4, sha256Hex(face.url)),
+              StorageAdapter.chapterResourceKey(
+                4,
+                sha256.convert(utf8.encode(face.url)).toString(),
+              ),
             ),
             isFalse,
           );
           expect(
             await storage.exists(
-              StorageAdapter.chapterResourceKey(4, sha256Hex(otherFace.url)),
+              StorageAdapter.chapterResourceKey(
+                4,
+                sha256.convert(utf8.encode(otherFace.url)).toString(),
+              ),
             ),
             isTrue,
           );
@@ -228,7 +250,10 @@ void main() {
           ).called(1);
           expect(
             await storage.exists(
-              StorageAdapter.chapterResourceKey(4, sha256Hex(face.url)),
+              StorageAdapter.chapterResourceKey(
+                4,
+                sha256.convert(utf8.encode(face.url)).toString(),
+              ),
             ),
             isTrue,
           );
@@ -258,7 +283,10 @@ void main() {
         );
         expect(
           await storage.exists(
-            StorageAdapter.chapterResourceKey(4, sha256Hex(face.url)),
+            StorageAdapter.chapterResourceKey(
+              4,
+              sha256.convert(utf8.encode(face.url)).toString(),
+            ),
           ),
           isFalse,
         );

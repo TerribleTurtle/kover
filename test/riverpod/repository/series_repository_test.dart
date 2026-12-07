@@ -331,7 +331,7 @@ void main() {
         SeriesCoversCompanion.insert(
           seriesId: const Value(5),
           path: path,
-          updatedAt: 100,
+          lastModified: DateTime.utc(2026),
         ),
       );
       when(mockSeriesSyncOperations.getSeriesCover(5)).thenAnswer(
@@ -388,7 +388,7 @@ void main() {
           .seriesCover(seriesId: 2)
           .getSingleOrNull();
       expect(stored?.path, StorageAdapter.coverKey(.series, 2));
-      expect(stored?.updatedAt, greaterThan(0));
+      expect(stored?.lastModified.millisecondsSinceEpoch, greaterThan(0));
       expect(
         await storage.readBytes(StorageAdapter.coverKey(.series, 2)),
         Uint8List.fromList([4, 5]),
@@ -396,13 +396,15 @@ void main() {
     });
 
     test('emits updated cover only when timestamp changes', () async {
+      final initialTime = DateTime.utc(2026, 1, 1, 0, 0, 0);
+      final updatedTime = initialTime.add(const Duration(seconds: 1));
       final path = StorageAdapter.coverKey(.series, 7);
       await storage.writeBytes(path, Uint8List.fromList([1, 2, 3]));
       await db.seriesDao.upsertSeriesCover(
         SeriesCoversCompanion.insert(
           seriesId: const Value(7),
           path: path,
-          updatedAt: 100,
+          lastModified: initialTime,
         ),
       );
 
@@ -419,7 +421,7 @@ void main() {
         SeriesCoversCompanion.insert(
           seriesId: const Value(7),
           path: path,
-          updatedAt: 100,
+          lastModified: initialTime,
         ),
       );
       await pumpEventQueue();
@@ -429,7 +431,7 @@ void main() {
         SeriesCoversCompanion.insert(
           seriesId: const Value(7),
           path: path,
-          updatedAt: 200,
+          lastModified: updatedTime,
         ),
       );
       await pumpEventQueue();

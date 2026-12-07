@@ -138,7 +138,7 @@ class const ReadingListsRepository({
         return ReadingListCoversCompanion.insert(
           readingListId: Value(id),
           path: path,
-          updatedAt: DateTime.timestamp().microsecondsSinceEpoch,
+          lastModified: DateTime.timestamp(),
         );
       },
       upsertCallback: (batch) =>

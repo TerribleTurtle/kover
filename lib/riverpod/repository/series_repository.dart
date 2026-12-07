@@ -516,7 +516,7 @@ class const SeriesRepository({
     return SeriesCoversCompanion.insert(
       seriesId: Value(seriesId),
       path: path,
-      updatedAt: DateTime.timestamp().microsecondsSinceEpoch,
+      lastModified: DateTime.timestamp(),
     );
   }
 
@@ -528,7 +528,7 @@ class const SeriesRepository({
     return VolumeCoversCompanion.insert(
       volumeId: Value(volumeId),
       path: path,
-      updatedAt: DateTime.timestamp().microsecondsSinceEpoch,
+      lastModified: DateTime.timestamp(),
     );
   }
 
@@ -542,7 +542,7 @@ class const SeriesRepository({
     return ChapterCoversCompanion.insert(
       chapterId: Value(chapterId),
       path: path,
-      updatedAt: DateTime.timestamp().microsecondsSinceEpoch,
+      lastModified: DateTime.timestamp(),
     );
   }
 }

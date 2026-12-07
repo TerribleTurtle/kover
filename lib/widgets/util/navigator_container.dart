@@ -36,13 +36,13 @@ class NavigatorContainer extends HookConsumerWidget {
     if (!isShowingPopup.value &&
         pendingOneOffs != null &&
         (!pendingOneOffs.monitoringOptOutPopupShown ||
-            pendingOneOffs.showDownloadsClearedPopup)) {
+            !pendingOneOffs.downloadClearedPopupShown)) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!context.mounted || isShowingPopup.value) return;
         final initial = ref.read(oneOffsProvider).value;
         if (initial == null ||
             (initial.monitoringOptOutPopupShown &&
-                !initial.showDownloadsClearedPopup)) {
+                initial.downloadClearedPopupShown)) {
           return;
         }
 
@@ -61,7 +61,7 @@ class NavigatorContainer extends HookConsumerWidget {
           }
 
           final latest = ref.read(oneOffsProvider).value;
-          if (latest != null && latest.showDownloadsClearedPopup) {
+          if (latest != null && !latest.downloadClearedPopupShown) {
             await showDialog<void>(
               context: context,
               builder: (context) => const DownloadsClearedPopup(),
@@ -69,7 +69,7 @@ class NavigatorContainer extends HookConsumerWidget {
             if (!context.mounted) return;
             await ref
                 .read(oneOffsProvider.notifier)
-                .dismissDownloadsClearedPopup();
+                .setDownloadClearedPopupShown();
           }
         } finally {
           isShowingPopup.value = false;

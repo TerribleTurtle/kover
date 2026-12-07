@@ -33,14 +33,14 @@ void main() {
 
   Future<ProviderContainer> seedAndBuildContainer({
     required bool optOutShown,
-    required bool showCleared,
+    required bool clearedShown,
   }) async {
     await database.storageDao.write(
       RiverpodStorageCompanion.insert(
         key: OneOffs().key,
         data: jsonEncode({
           'monitoringOptOutPopupShown': optOutShown,
-          'showDownloadsClearedPopup': showCleared,
+          'downloadClearedPopupShown': clearedShown,
         }),
       ),
     );
@@ -97,7 +97,7 @@ void main() {
   ) async {
     final container = await seedAndBuildContainer(
       optOutShown: false,
-      showCleared: true,
+      clearedShown: false,
     );
     final router = buildShellRouter();
     addTearDown(router.dispose);
@@ -138,7 +138,7 @@ void main() {
       await container.read(oneOffsProvider.future),
       const OneOffsState(
         monitoringOptOutPopupShown: true,
-        showDownloadsClearedPopup: false,
+        downloadClearedPopupShown: true,
         lastAppVersion: '0.9.0',
         lastBuildNumber: '42',
       ),
@@ -150,7 +150,7 @@ void main() {
   ) async {
     final container = await seedAndBuildContainer(
       optOutShown: false,
-      showCleared: true,
+      clearedShown: false,
     );
     final router = buildShellRouter();
     addTearDown(router.dispose);
@@ -167,8 +167,31 @@ void main() {
       await container.read(oneOffsProvider.future),
       const OneOffsState(
         monitoringOptOutPopupShown: false,
-        showDownloadsClearedPopup: true,
+        downloadClearedPopupShown: false,
       ),
     );
+  });
+
+  testWidgets('skips downloads cleared popup on fresh install', (tester) async {
+    final container = ProviderContainer.test(
+      overrides: [databaseProvider.overrideWithValue(database)],
+    );
+    final router = buildShellRouter();
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(buildApp(container, router));
+    await tester.pumpAndSettle();
+    expect(find.byType(MonitoringOptOutPopup), findsOneWidget);
+
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(MonitoringOptOutPopup),
+            matching: find.byType(FilledButton),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(DownloadsClearedPopup), findsNothing);
   });
 }

@@ -155,7 +155,7 @@ class const VolumesRepository({
         return VolumeCoversCompanion.insert(
           volumeId: Value(id),
           path: path,
-          updatedAt: DateTime.timestamp().microsecondsSinceEpoch,
+          lastModified: DateTime.timestamp(),
         );
       },
       upsertCallback: (batch) =>

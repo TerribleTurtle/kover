@@ -78,7 +78,7 @@ Future<void> _markDownloadsClearedPopup(AppDatabase db) async {
 
   final merged = <String, Object?>{
     ...existingData,
-    'showDownloadsClearedPopup': true,
+    'downloadClearedPopupShown': false,
   };
 
   await db.customStatement(

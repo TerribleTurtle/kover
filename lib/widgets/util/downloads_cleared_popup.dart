@@ -9,6 +9,7 @@ class DownloadsClearedPopup extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return AlertDialog(
+      scrollable: true,
       title: Text(l.downloadsClearedDialogTitle),
       content: Column(
         spacing: LayoutConstants.mediumPadding,

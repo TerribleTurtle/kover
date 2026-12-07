@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +15,6 @@ import 'package:kover/models/page_content.dart';
 import 'package:kover/models/pdf_model.dart';
 import 'package:kover/riverpod/repository/book_repository.dart';
 import 'package:kover/sync/book_sync_operations.dart';
-import 'package:kover/utils/sha256_hex.dart';
 import 'package:kover/utils/storage/storage_adapter.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
@@ -149,7 +149,10 @@ void main() {
       utf8.encode(html),
     );
     await storage.writeBytes(
-      StorageAdapter.chapterResourceKey(30, sha256Hex('images/present.png')),
+      StorageAdapter.chapterResourceKey(
+        30,
+        sha256.convert(utf8.encode('images/present.png')).toString(),
+      ),
       Uint8List.fromList([7, 8]),
     );
 

@@ -10091,7 +10091,7 @@ final class Schema17 extends i0.VersionedSchema {
       withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(series_id)'],
-      columns: [_column_25, _column_134, _column_135],
+      columns: [_column_25, _column_134, _column_42],
       attachedDatabase: database,
     ),
     alias: null,
@@ -10201,7 +10201,7 @@ final class Schema17 extends i0.VersionedSchema {
       withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(volume_id)'],
-      columns: [_column_43, _column_134, _column_135],
+      columns: [_column_43, _column_134, _column_42],
       attachedDatabase: database,
     ),
     alias: null,
@@ -10255,7 +10255,7 @@ final class Schema17 extends i0.VersionedSchema {
       withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(chapter_id)'],
-      columns: [_column_56, _column_134, _column_135],
+      columns: [_column_56, _column_134, _column_42],
       attachedDatabase: database,
     ),
     alias: null,
@@ -10473,7 +10473,7 @@ final class Schema17 extends i0.VersionedSchema {
       withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(collection_id)'],
-      columns: [_column_76, _column_134, _column_135],
+      columns: [_column_76, _column_134, _column_42],
       attachedDatabase: database,
     ),
     alias: null,
@@ -10517,7 +10517,7 @@ final class Schema17 extends i0.VersionedSchema {
       withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY(reading_list_id)'],
-      columns: [_column_83, _column_134, _column_135],
+      columns: [_column_83, _column_134, _column_42],
       attachedDatabase: database,
     ),
     alias: null,
@@ -10648,8 +10648,8 @@ class Shape50 extends i0.VersionedTable {
       columnsByName['series_id']! as i1.GeneratedColumn<int>;
   i1.GeneratedColumn<String> get path =>
       columnsByName['path']! as i1.GeneratedColumn<String>;
-  i1.GeneratedColumn<int> get updatedAt =>
-      columnsByName['updated_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get lastModified =>
+      columnsByName['last_modified']! as i1.GeneratedColumn<int>;
 }
 
 i1.GeneratedColumn<String> _column_134(String aliasedName) =>
@@ -10660,14 +10660,6 @@ i1.GeneratedColumn<String> _column_134(String aliasedName) =>
       type: i1.DriftSqlType.string,
       $customConstraints: 'NOT NULL',
     );
-i1.GeneratedColumn<int> _column_135(String aliasedName) =>
-    i1.GeneratedColumn<int>(
-      'updated_at',
-      aliasedName,
-      false,
-      type: i1.DriftSqlType.int,
-      $customConstraints: 'NOT NULL',
-    );
 
 class Shape51 extends i0.VersionedTable {
   Shape51({required super.source, required super.alias}) : super.aliased();
@@ -10675,8 +10667,8 @@ class Shape51 extends i0.VersionedTable {
       columnsByName['volume_id']! as i1.GeneratedColumn<int>;
   i1.GeneratedColumn<String> get path =>
       columnsByName['path']! as i1.GeneratedColumn<String>;
-  i1.GeneratedColumn<int> get updatedAt =>
-      columnsByName['updated_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get lastModified =>
+      columnsByName['last_modified']! as i1.GeneratedColumn<int>;
 }
 
 class Shape52 extends i0.VersionedTable {
@@ -10685,8 +10677,8 @@ class Shape52 extends i0.VersionedTable {
       columnsByName['chapter_id']! as i1.GeneratedColumn<int>;
   i1.GeneratedColumn<String> get path =>
       columnsByName['path']! as i1.GeneratedColumn<String>;
-  i1.GeneratedColumn<int> get updatedAt =>
-      columnsByName['updated_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get lastModified =>
+      columnsByName['last_modified']! as i1.GeneratedColumn<int>;
 }
 
 class Shape53 extends i0.VersionedTable {
@@ -10709,8 +10701,8 @@ class Shape54 extends i0.VersionedTable {
       columnsByName['collection_id']! as i1.GeneratedColumn<int>;
   i1.GeneratedColumn<String> get path =>
       columnsByName['path']! as i1.GeneratedColumn<String>;
-  i1.GeneratedColumn<int> get updatedAt =>
-      columnsByName['updated_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get lastModified =>
+      columnsByName['last_modified']! as i1.GeneratedColumn<int>;
 }
 
 class Shape55 extends i0.VersionedTable {
@@ -10719,8 +10711,8 @@ class Shape55 extends i0.VersionedTable {
       columnsByName['reading_list_id']! as i1.GeneratedColumn<int>;
   i1.GeneratedColumn<String> get path =>
       columnsByName['path']! as i1.GeneratedColumn<String>;
-  i1.GeneratedColumn<int> get updatedAt =>
-      columnsByName['updated_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get lastModified =>
+      columnsByName['last_modified']! as i1.GeneratedColumn<int>;
 }
 
 class Shape56 extends i0.VersionedTable {

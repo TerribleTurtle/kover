@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:kover/models/font_face.dart';
 import 'package:kover/riverpod/providers/client.dart';
 import 'package:kover/riverpod/providers/settings/credentials.dart';
@@ -7,7 +9,6 @@ import 'package:kover/riverpod/providers/storage.dart';
 import 'package:kover/sync/book_sync_operations.dart';
 import 'package:kover/utils/cancellation_token.dart';
 import 'package:kover/utils/epub_resource_normalizer.dart';
-import 'package:kover/utils/sha256_hex.dart';
 import 'package:kover/utils/storage/storage_adapter.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -38,7 +39,7 @@ class const FontRepository({
 
     final key = StorageAdapter.chapterResourceKey(
       chapterId,
-      sha256Hex(font.url),
+      sha256.convert(utf8.encode(font.url)).toString(),
     );
     final cached = await _storage.readBytes(key);
     if (cached != null && cached.isNotEmpty) return cached;
@@ -63,7 +64,7 @@ class const FontRepository({
 
       final key = StorageAdapter.chapterResourceKey(
         chapterId,
-        sha256Hex(font.url),
+        sha256.convert(utf8.encode(font.url)).toString(),
       );
       if (await _storage.exists(key)) continue;
 

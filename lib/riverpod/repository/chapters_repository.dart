@@ -167,7 +167,7 @@ class const ChaptersRepository({
         return ChapterCoversCompanion.insert(
           chapterId: Value(id),
           path: path,
-          updatedAt: DateTime.timestamp().microsecondsSinceEpoch,
+          lastModified: DateTime.timestamp(),
         );
       },
       upsertCallback: (batch) =>

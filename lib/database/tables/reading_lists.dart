@@ -43,7 +43,7 @@ class ReadingListCovers extends Table {
     onDelete: KeyAction.cascade,
   )();
   TextColumn get path => text()();
-  IntColumn get updatedAt => integer()();
+  DateTimeColumn get lastModified => dateTime()();
 
   @override
   Set<Column<Object>>? get primaryKey => {readingListId};

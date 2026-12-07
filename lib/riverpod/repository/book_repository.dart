@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:html/dom.dart';
 import 'package:kover/database/app_database.dart';
 import 'package:kover/models/book_chapter_model.dart';
@@ -16,7 +17,6 @@ import 'package:kover/utils/chunked_fetch.dart';
 import 'package:kover/utils/epub_font_parser.dart';
 import 'package:kover/utils/epub_resource_normalizer.dart';
 import 'package:kover/utils/logging.dart';
-import 'package:kover/utils/sha256_hex.dart';
 import 'package:kover/utils/storage/storage_adapter.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -70,7 +70,7 @@ class const BookRepository({
     for (final key in imageKeys) {
       final resourceKey = StorageAdapter.chapterResourceKey(
         chapterId,
-        sha256Hex(key),
+        sha256.convert(utf8.encode(key)).toString(),
       );
       final resourceBytes = await _storage.readBytes(resourceKey);
       if (resourceBytes != null && resourceBytes.isNotEmpty) {

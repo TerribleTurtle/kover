@@ -173,7 +173,7 @@ void main() {
       SeriesCoversCompanion.insert(
         seriesId: const Value(1),
         path: StorageAdapter.coverKey(.series, 1),
-        updatedAt: 1,
+        lastModified: DateTime.utc(2026),
       ),
     );
     await database.serverFontsDao.upsert([

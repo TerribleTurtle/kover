@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' hide CancellationException;
 import 'package:flutter/painting.dart';
 import 'package:kover/database/app_database.dart';
@@ -15,9 +16,8 @@ import 'package:kover/sync/chapter_sync_operations.dart';
 import 'package:kover/sync/series_sync_operations.dart';
 import 'package:kover/sync/volume_sync_operations.dart';
 import 'package:kover/utils/cancellation_token.dart';
-import 'package:kover/utils/chunked_fetch.dart';
+import 'package:kover/utils/extensions/iterable.dart';
 import 'package:kover/utils/logging.dart';
-import 'package:kover/utils/sha256_hex.dart';
 import 'package:kover/utils/storage/storage_adapter.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -139,50 +139,19 @@ class DownloadRepository({
         if (!existing.contains(page)) page,
     ];
 
-    await chunkedFetch<int, DownloadedPagesCompanion>(
-      items: missing,
-      chunkSize: 2,
-      fetchCallback: (page) async {
-        cancellationToken?.throwIfCancelled();
-        final path = StorageAdapter.chapterPageKey(chapterId, page);
-        switch (format) {
-          case .epub:
-            await _downloadEpubPage(
-              chapterId: chapterId,
-              page: page,
-              path: path,
-              cancellationToken: cancellationToken,
-            );
-          case .archive || .image || .pdf:
-            final stream = switch (format) {
-              .pdf => _bookClient.streamPdf(
-                chapterId: chapterId,
-                cancellationToken: cancellationToken,
-              ),
-              _ => _bookClient.streamImagePage(
-                chapterId: chapterId,
-                page: page,
-                cancellationToken: cancellationToken,
-              ),
-            };
-            await _storage.writeStream(path, _withChunkTimeout(stream));
-          case .unknown:
-            throw Exception('unsupported format');
-        }
-        cancellationToken?.throwIfCancelled();
-
-        return DownloadedPagesCompanion.insert(
-          chapterId: chapterId,
-          page: page,
-          path: path,
-          lastSync: Value(DateTime.timestamp()),
-        );
-      },
-      upsertCallback: (batch) async {
-        cancellationToken?.throwIfCancelled();
-        await _db.downloadDao.insertPagesBatch(batch);
-      },
-    );
+    for (final chunk in missing.chunked(2)) {
+      cancellationToken?.throwIfCancelled();
+      await Future.wait(
+        chunk.map(
+          (page) => _downloadPage(
+            chapterId: chapterId,
+            page: page,
+            format: format,
+            cancellationToken: cancellationToken,
+          ),
+        ),
+      );
+    }
 
     cancellationToken?.throwIfCancelled();
     final verified = await _verifiedPages(chapterId, totalPages);
@@ -202,6 +171,50 @@ class DownloadRepository({
       seriesId: volume?.seriesId,
       cancellationToken: cancellationToken,
     );
+  }
+
+  Future<void> _downloadPage({
+    required int chapterId,
+    required int page,
+    required Format format,
+    CancellationToken? cancellationToken,
+  }) async {
+    cancellationToken?.throwIfCancelled();
+    final path = StorageAdapter.chapterPageKey(chapterId, page);
+    switch (format) {
+      case .epub:
+        await _downloadEpubPage(
+          chapterId: chapterId,
+          page: page,
+          path: path,
+          cancellationToken: cancellationToken,
+        );
+      case .archive || .image || .pdf:
+        final stream = switch (format) {
+          .pdf => _bookClient.streamPdf(
+            chapterId: chapterId,
+            cancellationToken: cancellationToken,
+          ),
+          _ => _bookClient.streamImagePage(
+            chapterId: chapterId,
+            page: page,
+            cancellationToken: cancellationToken,
+          ),
+        };
+        await _storage.writeStream(path, _withChunkTimeout(stream));
+      case .unknown:
+        throw Exception('unsupported format');
+    }
+    cancellationToken?.throwIfCancelled();
+    await _db.downloadDao.insertPage(
+      DownloadedPagesCompanion.insert(
+        chapterId: chapterId,
+        page: page,
+        path: path,
+        lastSync: Value(DateTime.timestamp()),
+      ),
+    );
+    cancellationToken?.throwIfCancelled();
   }
 
   Future<Set<int>> _verifiedPages(int chapterId, int totalPages) async {
@@ -235,7 +248,7 @@ class DownloadRepository({
       cancellationToken?.throwIfCancelled();
       final resourcePath = StorageAdapter.chapterResourceKey(
         chapterId,
-        sha256Hex(entry.key),
+        sha256.convert(utf8.encode(entry.key)).toString(),
       );
       if (await _storage.exists(resourcePath)) continue;
       await _storage.writeBytes(resourcePath, entry.value);
@@ -260,11 +273,11 @@ class DownloadRepository({
       id: chapterId,
       query: _db.chaptersDao.chapterCover(chapterId: chapterId),
       fetch: () => _chapterClient.getChapterCover(chapterId),
-      upsert: (path, updatedAt) => _db.chaptersDao.upsertChapterCover(
+      upsert: (path, lastModified) => _db.chaptersDao.upsertChapterCover(
         ChapterCoversCompanion.insert(
           chapterId: Value(chapterId),
           path: path,
-          updatedAt: updatedAt,
+          lastModified: lastModified,
         ),
       ),
       cancellationToken: cancellationToken,
@@ -275,11 +288,11 @@ class DownloadRepository({
       id: volumeId,
       query: _db.volumesDao.volumeCover(volumeId: volumeId),
       fetch: () => _volumeClient.getVolumeCover(volumeId),
-      upsert: (path, updatedAt) => _db.volumesDao.upsertVolumeCover(
+      upsert: (path, lastModified) => _db.volumesDao.upsertVolumeCover(
         VolumeCoversCompanion.insert(
           volumeId: Value(volumeId),
           path: path,
-          updatedAt: updatedAt,
+          lastModified: lastModified,
         ),
       ),
       cancellationToken: cancellationToken,
@@ -292,11 +305,11 @@ class DownloadRepository({
       id: seriesId,
       query: _db.seriesDao.seriesCover(seriesId: seriesId),
       fetch: () => _seriesClient.getSeriesCover(seriesId),
-      upsert: (path, updatedAt) => _db.seriesDao.upsertSeriesCover(
+      upsert: (path, lastModified) => _db.seriesDao.upsertSeriesCover(
         SeriesCoversCompanion.insert(
           seriesId: Value(seriesId),
           path: path,
-          updatedAt: updatedAt,
+          lastModified: lastModified,
         ),
       ),
       cancellationToken: cancellationToken,
@@ -308,7 +321,7 @@ class DownloadRepository({
     required int id,
     required SingleOrNullSelectable<Object?> query,
     required Future<Uint8List?> Function() fetch,
-    required Future<void> Function(String path, int updatedAt) upsert,
+    required Future<void> Function(String path, DateTime lastModified) upsert,
     CancellationToken? cancellationToken,
   }) async {
     cancellationToken?.throwIfCancelled();
@@ -321,7 +334,7 @@ class DownloadRepository({
         if (remoteCover != null) {
           await _storage.writeBytes(path, remoteCover);
           cancellationToken?.throwIfCancelled();
-          await upsert(path, DateTime.timestamp().microsecondsSinceEpoch);
+          await upsert(path, DateTime.timestamp());
         }
       }
     } on CancellationException {

@@ -2265,8 +2265,8 @@ class SeriesCovers extends Table
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
-  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
-    'updated_at',
+  late final GeneratedColumn<int> lastModified = GeneratedColumn<int>(
+    'last_modified',
     aliasedName,
     false,
     type: DriftSqlType.int,
@@ -2274,7 +2274,7 @@ class SeriesCovers extends Table
     $customConstraints: 'NOT NULL',
   );
   @override
-  List<GeneratedColumn> get $columns => [seriesId, path, updatedAt];
+  List<GeneratedColumn> get $columns => [seriesId, path, lastModified];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2294,9 +2294,9 @@ class SeriesCovers extends Table
         DriftSqlType.string,
         data['${effectivePrefix}path'],
       )!,
-      updatedAt: attachedDatabase.typeMapping.read(
+      lastModified: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}updated_at'],
+        data['${effectivePrefix}last_modified'],
       )!,
     );
   }
@@ -2316,18 +2316,18 @@ class SeriesCoversData extends DataClass
     implements Insertable<SeriesCoversData> {
   final int seriesId;
   final String path;
-  final int updatedAt;
+  final int lastModified;
   const SeriesCoversData({
     required this.seriesId,
     required this.path,
-    required this.updatedAt,
+    required this.lastModified,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['series_id'] = Variable<int>(seriesId);
     map['path'] = Variable<String>(path);
-    map['updated_at'] = Variable<int>(updatedAt);
+    map['last_modified'] = Variable<int>(lastModified);
     return map;
   }
 
@@ -2335,7 +2335,7 @@ class SeriesCoversData extends DataClass
     return SeriesCoversCompanion(
       seriesId: Value(seriesId),
       path: Value(path),
-      updatedAt: Value(updatedAt),
+      lastModified: Value(lastModified),
     );
   }
 
@@ -2347,7 +2347,7 @@ class SeriesCoversData extends DataClass
     return SeriesCoversData(
       seriesId: serializer.fromJson<int>(json['seriesId']),
       path: serializer.fromJson<String>(json['path']),
-      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      lastModified: serializer.fromJson<int>(json['lastModified']),
     );
   }
   @override
@@ -2356,21 +2356,23 @@ class SeriesCoversData extends DataClass
     return <String, dynamic>{
       'seriesId': serializer.toJson<int>(seriesId),
       'path': serializer.toJson<String>(path),
-      'updatedAt': serializer.toJson<int>(updatedAt),
+      'lastModified': serializer.toJson<int>(lastModified),
     };
   }
 
-  SeriesCoversData copyWith({int? seriesId, String? path, int? updatedAt}) =>
+  SeriesCoversData copyWith({int? seriesId, String? path, int? lastModified}) =>
       SeriesCoversData(
         seriesId: seriesId ?? this.seriesId,
         path: path ?? this.path,
-        updatedAt: updatedAt ?? this.updatedAt,
+        lastModified: lastModified ?? this.lastModified,
       );
   SeriesCoversData copyWithCompanion(SeriesCoversCompanion data) {
     return SeriesCoversData(
       seriesId: data.seriesId.present ? data.seriesId.value : this.seriesId,
       path: data.path.present ? data.path.value : this.path,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      lastModified: data.lastModified.present
+          ? data.lastModified.value
+          : this.lastModified,
     );
   }
 
@@ -2379,58 +2381,58 @@ class SeriesCoversData extends DataClass
     return (StringBuffer('SeriesCoversData(')
           ..write('seriesId: $seriesId, ')
           ..write('path: $path, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('lastModified: $lastModified')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(seriesId, path, updatedAt);
+  int get hashCode => Object.hash(seriesId, path, lastModified);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SeriesCoversData &&
           other.seriesId == this.seriesId &&
           other.path == this.path &&
-          other.updatedAt == this.updatedAt);
+          other.lastModified == this.lastModified);
 }
 
 class SeriesCoversCompanion extends UpdateCompanion<SeriesCoversData> {
   final Value<int> seriesId;
   final Value<String> path;
-  final Value<int> updatedAt;
+  final Value<int> lastModified;
   const SeriesCoversCompanion({
     this.seriesId = const Value.absent(),
     this.path = const Value.absent(),
-    this.updatedAt = const Value.absent(),
+    this.lastModified = const Value.absent(),
   });
   SeriesCoversCompanion.insert({
     this.seriesId = const Value.absent(),
     required String path,
-    required int updatedAt,
+    required int lastModified,
   }) : path = Value(path),
-       updatedAt = Value(updatedAt);
+       lastModified = Value(lastModified);
   static Insertable<SeriesCoversData> custom({
     Expression<int>? seriesId,
     Expression<String>? path,
-    Expression<int>? updatedAt,
+    Expression<int>? lastModified,
   }) {
     return RawValuesInsertable({
       if (seriesId != null) 'series_id': seriesId,
       if (path != null) 'path': path,
-      if (updatedAt != null) 'updated_at': updatedAt,
+      if (lastModified != null) 'last_modified': lastModified,
     });
   }
 
   SeriesCoversCompanion copyWith({
     Value<int>? seriesId,
     Value<String>? path,
-    Value<int>? updatedAt,
+    Value<int>? lastModified,
   }) {
     return SeriesCoversCompanion(
       seriesId: seriesId ?? this.seriesId,
       path: path ?? this.path,
-      updatedAt: updatedAt ?? this.updatedAt,
+      lastModified: lastModified ?? this.lastModified,
     );
   }
 
@@ -2443,8 +2445,8 @@ class SeriesCoversCompanion extends UpdateCompanion<SeriesCoversData> {
     if (path.present) {
       map['path'] = Variable<String>(path.value);
     }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<int>(updatedAt.value);
+    if (lastModified.present) {
+      map['last_modified'] = Variable<int>(lastModified.value);
     }
     return map;
   }
@@ -2454,7 +2456,7 @@ class SeriesCoversCompanion extends UpdateCompanion<SeriesCoversData> {
     return (StringBuffer('SeriesCoversCompanion(')
           ..write('seriesId: $seriesId, ')
           ..write('path: $path, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('lastModified: $lastModified')
           ..write(')'))
         .toString();
   }
@@ -4465,8 +4467,8 @@ class VolumeCovers extends Table
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
-  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
-    'updated_at',
+  late final GeneratedColumn<int> lastModified = GeneratedColumn<int>(
+    'last_modified',
     aliasedName,
     false,
     type: DriftSqlType.int,
@@ -4474,7 +4476,7 @@ class VolumeCovers extends Table
     $customConstraints: 'NOT NULL',
   );
   @override
-  List<GeneratedColumn> get $columns => [volumeId, path, updatedAt];
+  List<GeneratedColumn> get $columns => [volumeId, path, lastModified];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -4494,9 +4496,9 @@ class VolumeCovers extends Table
         DriftSqlType.string,
         data['${effectivePrefix}path'],
       )!,
-      updatedAt: attachedDatabase.typeMapping.read(
+      lastModified: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}updated_at'],
+        data['${effectivePrefix}last_modified'],
       )!,
     );
   }
@@ -4516,18 +4518,18 @@ class VolumeCoversData extends DataClass
     implements Insertable<VolumeCoversData> {
   final int volumeId;
   final String path;
-  final int updatedAt;
+  final int lastModified;
   const VolumeCoversData({
     required this.volumeId,
     required this.path,
-    required this.updatedAt,
+    required this.lastModified,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['volume_id'] = Variable<int>(volumeId);
     map['path'] = Variable<String>(path);
-    map['updated_at'] = Variable<int>(updatedAt);
+    map['last_modified'] = Variable<int>(lastModified);
     return map;
   }
 
@@ -4535,7 +4537,7 @@ class VolumeCoversData extends DataClass
     return VolumeCoversCompanion(
       volumeId: Value(volumeId),
       path: Value(path),
-      updatedAt: Value(updatedAt),
+      lastModified: Value(lastModified),
     );
   }
 
@@ -4547,7 +4549,7 @@ class VolumeCoversData extends DataClass
     return VolumeCoversData(
       volumeId: serializer.fromJson<int>(json['volumeId']),
       path: serializer.fromJson<String>(json['path']),
-      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      lastModified: serializer.fromJson<int>(json['lastModified']),
     );
   }
   @override
@@ -4556,21 +4558,23 @@ class VolumeCoversData extends DataClass
     return <String, dynamic>{
       'volumeId': serializer.toJson<int>(volumeId),
       'path': serializer.toJson<String>(path),
-      'updatedAt': serializer.toJson<int>(updatedAt),
+      'lastModified': serializer.toJson<int>(lastModified),
     };
   }
 
-  VolumeCoversData copyWith({int? volumeId, String? path, int? updatedAt}) =>
+  VolumeCoversData copyWith({int? volumeId, String? path, int? lastModified}) =>
       VolumeCoversData(
         volumeId: volumeId ?? this.volumeId,
         path: path ?? this.path,
-        updatedAt: updatedAt ?? this.updatedAt,
+        lastModified: lastModified ?? this.lastModified,
       );
   VolumeCoversData copyWithCompanion(VolumeCoversCompanion data) {
     return VolumeCoversData(
       volumeId: data.volumeId.present ? data.volumeId.value : this.volumeId,
       path: data.path.present ? data.path.value : this.path,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      lastModified: data.lastModified.present
+          ? data.lastModified.value
+          : this.lastModified,
     );
   }
 
@@ -4579,58 +4583,58 @@ class VolumeCoversData extends DataClass
     return (StringBuffer('VolumeCoversData(')
           ..write('volumeId: $volumeId, ')
           ..write('path: $path, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('lastModified: $lastModified')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(volumeId, path, updatedAt);
+  int get hashCode => Object.hash(volumeId, path, lastModified);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is VolumeCoversData &&
           other.volumeId == this.volumeId &&
           other.path == this.path &&
-          other.updatedAt == this.updatedAt);
+          other.lastModified == this.lastModified);
 }
 
 class VolumeCoversCompanion extends UpdateCompanion<VolumeCoversData> {
   final Value<int> volumeId;
   final Value<String> path;
-  final Value<int> updatedAt;
+  final Value<int> lastModified;
   const VolumeCoversCompanion({
     this.volumeId = const Value.absent(),
     this.path = const Value.absent(),
-    this.updatedAt = const Value.absent(),
+    this.lastModified = const Value.absent(),
   });
   VolumeCoversCompanion.insert({
     this.volumeId = const Value.absent(),
     required String path,
-    required int updatedAt,
+    required int lastModified,
   }) : path = Value(path),
-       updatedAt = Value(updatedAt);
+       lastModified = Value(lastModified);
   static Insertable<VolumeCoversData> custom({
     Expression<int>? volumeId,
     Expression<String>? path,
-    Expression<int>? updatedAt,
+    Expression<int>? lastModified,
   }) {
     return RawValuesInsertable({
       if (volumeId != null) 'volume_id': volumeId,
       if (path != null) 'path': path,
-      if (updatedAt != null) 'updated_at': updatedAt,
+      if (lastModified != null) 'last_modified': lastModified,
     });
   }
 
   VolumeCoversCompanion copyWith({
     Value<int>? volumeId,
     Value<String>? path,
-    Value<int>? updatedAt,
+    Value<int>? lastModified,
   }) {
     return VolumeCoversCompanion(
       volumeId: volumeId ?? this.volumeId,
       path: path ?? this.path,
-      updatedAt: updatedAt ?? this.updatedAt,
+      lastModified: lastModified ?? this.lastModified,
     );
   }
 
@@ -4643,8 +4647,8 @@ class VolumeCoversCompanion extends UpdateCompanion<VolumeCoversData> {
     if (path.present) {
       map['path'] = Variable<String>(path.value);
     }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<int>(updatedAt.value);
+    if (lastModified.present) {
+      map['last_modified'] = Variable<int>(lastModified.value);
     }
     return map;
   }
@@ -4654,7 +4658,7 @@ class VolumeCoversCompanion extends UpdateCompanion<VolumeCoversData> {
     return (StringBuffer('VolumeCoversCompanion(')
           ..write('volumeId: $volumeId, ')
           ..write('path: $path, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('lastModified: $lastModified')
           ..write(')'))
         .toString();
   }
@@ -6030,8 +6034,8 @@ class ChapterCovers extends Table
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
-  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
-    'updated_at',
+  late final GeneratedColumn<int> lastModified = GeneratedColumn<int>(
+    'last_modified',
     aliasedName,
     false,
     type: DriftSqlType.int,
@@ -6039,7 +6043,7 @@ class ChapterCovers extends Table
     $customConstraints: 'NOT NULL',
   );
   @override
-  List<GeneratedColumn> get $columns => [chapterId, path, updatedAt];
+  List<GeneratedColumn> get $columns => [chapterId, path, lastModified];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -6059,9 +6063,9 @@ class ChapterCovers extends Table
         DriftSqlType.string,
         data['${effectivePrefix}path'],
       )!,
-      updatedAt: attachedDatabase.typeMapping.read(
+      lastModified: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}updated_at'],
+        data['${effectivePrefix}last_modified'],
       )!,
     );
   }
@@ -6081,18 +6085,18 @@ class ChapterCoversData extends DataClass
     implements Insertable<ChapterCoversData> {
   final int chapterId;
   final String path;
-  final int updatedAt;
+  final int lastModified;
   const ChapterCoversData({
     required this.chapterId,
     required this.path,
-    required this.updatedAt,
+    required this.lastModified,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['chapter_id'] = Variable<int>(chapterId);
     map['path'] = Variable<String>(path);
-    map['updated_at'] = Variable<int>(updatedAt);
+    map['last_modified'] = Variable<int>(lastModified);
     return map;
   }
 
@@ -6100,7 +6104,7 @@ class ChapterCoversData extends DataClass
     return ChapterCoversCompanion(
       chapterId: Value(chapterId),
       path: Value(path),
-      updatedAt: Value(updatedAt),
+      lastModified: Value(lastModified),
     );
   }
 
@@ -6112,7 +6116,7 @@ class ChapterCoversData extends DataClass
     return ChapterCoversData(
       chapterId: serializer.fromJson<int>(json['chapterId']),
       path: serializer.fromJson<String>(json['path']),
-      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      lastModified: serializer.fromJson<int>(json['lastModified']),
     );
   }
   @override
@@ -6121,21 +6125,26 @@ class ChapterCoversData extends DataClass
     return <String, dynamic>{
       'chapterId': serializer.toJson<int>(chapterId),
       'path': serializer.toJson<String>(path),
-      'updatedAt': serializer.toJson<int>(updatedAt),
+      'lastModified': serializer.toJson<int>(lastModified),
     };
   }
 
-  ChapterCoversData copyWith({int? chapterId, String? path, int? updatedAt}) =>
-      ChapterCoversData(
-        chapterId: chapterId ?? this.chapterId,
-        path: path ?? this.path,
-        updatedAt: updatedAt ?? this.updatedAt,
-      );
+  ChapterCoversData copyWith({
+    int? chapterId,
+    String? path,
+    int? lastModified,
+  }) => ChapterCoversData(
+    chapterId: chapterId ?? this.chapterId,
+    path: path ?? this.path,
+    lastModified: lastModified ?? this.lastModified,
+  );
   ChapterCoversData copyWithCompanion(ChapterCoversCompanion data) {
     return ChapterCoversData(
       chapterId: data.chapterId.present ? data.chapterId.value : this.chapterId,
       path: data.path.present ? data.path.value : this.path,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      lastModified: data.lastModified.present
+          ? data.lastModified.value
+          : this.lastModified,
     );
   }
 
@@ -6144,58 +6153,58 @@ class ChapterCoversData extends DataClass
     return (StringBuffer('ChapterCoversData(')
           ..write('chapterId: $chapterId, ')
           ..write('path: $path, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('lastModified: $lastModified')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(chapterId, path, updatedAt);
+  int get hashCode => Object.hash(chapterId, path, lastModified);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ChapterCoversData &&
           other.chapterId == this.chapterId &&
           other.path == this.path &&
-          other.updatedAt == this.updatedAt);
+          other.lastModified == this.lastModified);
 }
 
 class ChapterCoversCompanion extends UpdateCompanion<ChapterCoversData> {
   final Value<int> chapterId;
   final Value<String> path;
-  final Value<int> updatedAt;
+  final Value<int> lastModified;
   const ChapterCoversCompanion({
     this.chapterId = const Value.absent(),
     this.path = const Value.absent(),
-    this.updatedAt = const Value.absent(),
+    this.lastModified = const Value.absent(),
   });
   ChapterCoversCompanion.insert({
     this.chapterId = const Value.absent(),
     required String path,
-    required int updatedAt,
+    required int lastModified,
   }) : path = Value(path),
-       updatedAt = Value(updatedAt);
+       lastModified = Value(lastModified);
   static Insertable<ChapterCoversData> custom({
     Expression<int>? chapterId,
     Expression<String>? path,
-    Expression<int>? updatedAt,
+    Expression<int>? lastModified,
   }) {
     return RawValuesInsertable({
       if (chapterId != null) 'chapter_id': chapterId,
       if (path != null) 'path': path,
-      if (updatedAt != null) 'updated_at': updatedAt,
+      if (lastModified != null) 'last_modified': lastModified,
     });
   }
 
   ChapterCoversCompanion copyWith({
     Value<int>? chapterId,
     Value<String>? path,
-    Value<int>? updatedAt,
+    Value<int>? lastModified,
   }) {
     return ChapterCoversCompanion(
       chapterId: chapterId ?? this.chapterId,
       path: path ?? this.path,
-      updatedAt: updatedAt ?? this.updatedAt,
+      lastModified: lastModified ?? this.lastModified,
     );
   }
 
@@ -6208,8 +6217,8 @@ class ChapterCoversCompanion extends UpdateCompanion<ChapterCoversData> {
     if (path.present) {
       map['path'] = Variable<String>(path.value);
     }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<int>(updatedAt.value);
+    if (lastModified.present) {
+      map['last_modified'] = Variable<int>(lastModified.value);
     }
     return map;
   }
@@ -6219,7 +6228,7 @@ class ChapterCoversCompanion extends UpdateCompanion<ChapterCoversData> {
     return (StringBuffer('ChapterCoversCompanion(')
           ..write('chapterId: $chapterId, ')
           ..write('path: $path, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('lastModified: $lastModified')
           ..write(')'))
         .toString();
   }
@@ -11016,8 +11025,8 @@ class CollectionCovers extends Table
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
-  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
-    'updated_at',
+  late final GeneratedColumn<int> lastModified = GeneratedColumn<int>(
+    'last_modified',
     aliasedName,
     false,
     type: DriftSqlType.int,
@@ -11025,7 +11034,7 @@ class CollectionCovers extends Table
     $customConstraints: 'NOT NULL',
   );
   @override
-  List<GeneratedColumn> get $columns => [collectionId, path, updatedAt];
+  List<GeneratedColumn> get $columns => [collectionId, path, lastModified];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -11045,9 +11054,9 @@ class CollectionCovers extends Table
         DriftSqlType.string,
         data['${effectivePrefix}path'],
       )!,
-      updatedAt: attachedDatabase.typeMapping.read(
+      lastModified: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}updated_at'],
+        data['${effectivePrefix}last_modified'],
       )!,
     );
   }
@@ -11067,18 +11076,18 @@ class CollectionCoversData extends DataClass
     implements Insertable<CollectionCoversData> {
   final int collectionId;
   final String path;
-  final int updatedAt;
+  final int lastModified;
   const CollectionCoversData({
     required this.collectionId,
     required this.path,
-    required this.updatedAt,
+    required this.lastModified,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['collection_id'] = Variable<int>(collectionId);
     map['path'] = Variable<String>(path);
-    map['updated_at'] = Variable<int>(updatedAt);
+    map['last_modified'] = Variable<int>(lastModified);
     return map;
   }
 
@@ -11086,7 +11095,7 @@ class CollectionCoversData extends DataClass
     return CollectionCoversCompanion(
       collectionId: Value(collectionId),
       path: Value(path),
-      updatedAt: Value(updatedAt),
+      lastModified: Value(lastModified),
     );
   }
 
@@ -11098,7 +11107,7 @@ class CollectionCoversData extends DataClass
     return CollectionCoversData(
       collectionId: serializer.fromJson<int>(json['collectionId']),
       path: serializer.fromJson<String>(json['path']),
-      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      lastModified: serializer.fromJson<int>(json['lastModified']),
     );
   }
   @override
@@ -11107,18 +11116,18 @@ class CollectionCoversData extends DataClass
     return <String, dynamic>{
       'collectionId': serializer.toJson<int>(collectionId),
       'path': serializer.toJson<String>(path),
-      'updatedAt': serializer.toJson<int>(updatedAt),
+      'lastModified': serializer.toJson<int>(lastModified),
     };
   }
 
   CollectionCoversData copyWith({
     int? collectionId,
     String? path,
-    int? updatedAt,
+    int? lastModified,
   }) => CollectionCoversData(
     collectionId: collectionId ?? this.collectionId,
     path: path ?? this.path,
-    updatedAt: updatedAt ?? this.updatedAt,
+    lastModified: lastModified ?? this.lastModified,
   );
   CollectionCoversData copyWithCompanion(CollectionCoversCompanion data) {
     return CollectionCoversData(
@@ -11126,7 +11135,9 @@ class CollectionCoversData extends DataClass
           ? data.collectionId.value
           : this.collectionId,
       path: data.path.present ? data.path.value : this.path,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      lastModified: data.lastModified.present
+          ? data.lastModified.value
+          : this.lastModified,
     );
   }
 
@@ -11135,58 +11146,58 @@ class CollectionCoversData extends DataClass
     return (StringBuffer('CollectionCoversData(')
           ..write('collectionId: $collectionId, ')
           ..write('path: $path, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('lastModified: $lastModified')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(collectionId, path, updatedAt);
+  int get hashCode => Object.hash(collectionId, path, lastModified);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is CollectionCoversData &&
           other.collectionId == this.collectionId &&
           other.path == this.path &&
-          other.updatedAt == this.updatedAt);
+          other.lastModified == this.lastModified);
 }
 
 class CollectionCoversCompanion extends UpdateCompanion<CollectionCoversData> {
   final Value<int> collectionId;
   final Value<String> path;
-  final Value<int> updatedAt;
+  final Value<int> lastModified;
   const CollectionCoversCompanion({
     this.collectionId = const Value.absent(),
     this.path = const Value.absent(),
-    this.updatedAt = const Value.absent(),
+    this.lastModified = const Value.absent(),
   });
   CollectionCoversCompanion.insert({
     this.collectionId = const Value.absent(),
     required String path,
-    required int updatedAt,
+    required int lastModified,
   }) : path = Value(path),
-       updatedAt = Value(updatedAt);
+       lastModified = Value(lastModified);
   static Insertable<CollectionCoversData> custom({
     Expression<int>? collectionId,
     Expression<String>? path,
-    Expression<int>? updatedAt,
+    Expression<int>? lastModified,
   }) {
     return RawValuesInsertable({
       if (collectionId != null) 'collection_id': collectionId,
       if (path != null) 'path': path,
-      if (updatedAt != null) 'updated_at': updatedAt,
+      if (lastModified != null) 'last_modified': lastModified,
     });
   }
 
   CollectionCoversCompanion copyWith({
     Value<int>? collectionId,
     Value<String>? path,
-    Value<int>? updatedAt,
+    Value<int>? lastModified,
   }) {
     return CollectionCoversCompanion(
       collectionId: collectionId ?? this.collectionId,
       path: path ?? this.path,
-      updatedAt: updatedAt ?? this.updatedAt,
+      lastModified: lastModified ?? this.lastModified,
     );
   }
 
@@ -11199,8 +11210,8 @@ class CollectionCoversCompanion extends UpdateCompanion<CollectionCoversData> {
     if (path.present) {
       map['path'] = Variable<String>(path.value);
     }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<int>(updatedAt.value);
+    if (lastModified.present) {
+      map['last_modified'] = Variable<int>(lastModified.value);
     }
     return map;
   }
@@ -11210,7 +11221,7 @@ class CollectionCoversCompanion extends UpdateCompanion<CollectionCoversData> {
     return (StringBuffer('CollectionCoversCompanion(')
           ..write('collectionId: $collectionId, ')
           ..write('path: $path, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('lastModified: $lastModified')
           ..write(')'))
         .toString();
   }
@@ -12002,8 +12013,8 @@ class ReadingListCovers extends Table
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
-  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
-    'updated_at',
+  late final GeneratedColumn<int> lastModified = GeneratedColumn<int>(
+    'last_modified',
     aliasedName,
     false,
     type: DriftSqlType.int,
@@ -12011,7 +12022,7 @@ class ReadingListCovers extends Table
     $customConstraints: 'NOT NULL',
   );
   @override
-  List<GeneratedColumn> get $columns => [readingListId, path, updatedAt];
+  List<GeneratedColumn> get $columns => [readingListId, path, lastModified];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -12031,9 +12042,9 @@ class ReadingListCovers extends Table
         DriftSqlType.string,
         data['${effectivePrefix}path'],
       )!,
-      updatedAt: attachedDatabase.typeMapping.read(
+      lastModified: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}updated_at'],
+        data['${effectivePrefix}last_modified'],
       )!,
     );
   }
@@ -12053,18 +12064,18 @@ class ReadingListCoversData extends DataClass
     implements Insertable<ReadingListCoversData> {
   final int readingListId;
   final String path;
-  final int updatedAt;
+  final int lastModified;
   const ReadingListCoversData({
     required this.readingListId,
     required this.path,
-    required this.updatedAt,
+    required this.lastModified,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['reading_list_id'] = Variable<int>(readingListId);
     map['path'] = Variable<String>(path);
-    map['updated_at'] = Variable<int>(updatedAt);
+    map['last_modified'] = Variable<int>(lastModified);
     return map;
   }
 
@@ -12072,7 +12083,7 @@ class ReadingListCoversData extends DataClass
     return ReadingListCoversCompanion(
       readingListId: Value(readingListId),
       path: Value(path),
-      updatedAt: Value(updatedAt),
+      lastModified: Value(lastModified),
     );
   }
 
@@ -12084,7 +12095,7 @@ class ReadingListCoversData extends DataClass
     return ReadingListCoversData(
       readingListId: serializer.fromJson<int>(json['readingListId']),
       path: serializer.fromJson<String>(json['path']),
-      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      lastModified: serializer.fromJson<int>(json['lastModified']),
     );
   }
   @override
@@ -12093,18 +12104,18 @@ class ReadingListCoversData extends DataClass
     return <String, dynamic>{
       'readingListId': serializer.toJson<int>(readingListId),
       'path': serializer.toJson<String>(path),
-      'updatedAt': serializer.toJson<int>(updatedAt),
+      'lastModified': serializer.toJson<int>(lastModified),
     };
   }
 
   ReadingListCoversData copyWith({
     int? readingListId,
     String? path,
-    int? updatedAt,
+    int? lastModified,
   }) => ReadingListCoversData(
     readingListId: readingListId ?? this.readingListId,
     path: path ?? this.path,
-    updatedAt: updatedAt ?? this.updatedAt,
+    lastModified: lastModified ?? this.lastModified,
   );
   ReadingListCoversData copyWithCompanion(ReadingListCoversCompanion data) {
     return ReadingListCoversData(
@@ -12112,7 +12123,9 @@ class ReadingListCoversData extends DataClass
           ? data.readingListId.value
           : this.readingListId,
       path: data.path.present ? data.path.value : this.path,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      lastModified: data.lastModified.present
+          ? data.lastModified.value
+          : this.lastModified,
     );
   }
 
@@ -12121,59 +12134,59 @@ class ReadingListCoversData extends DataClass
     return (StringBuffer('ReadingListCoversData(')
           ..write('readingListId: $readingListId, ')
           ..write('path: $path, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('lastModified: $lastModified')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(readingListId, path, updatedAt);
+  int get hashCode => Object.hash(readingListId, path, lastModified);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ReadingListCoversData &&
           other.readingListId == this.readingListId &&
           other.path == this.path &&
-          other.updatedAt == this.updatedAt);
+          other.lastModified == this.lastModified);
 }
 
 class ReadingListCoversCompanion
     extends UpdateCompanion<ReadingListCoversData> {
   final Value<int> readingListId;
   final Value<String> path;
-  final Value<int> updatedAt;
+  final Value<int> lastModified;
   const ReadingListCoversCompanion({
     this.readingListId = const Value.absent(),
     this.path = const Value.absent(),
-    this.updatedAt = const Value.absent(),
+    this.lastModified = const Value.absent(),
   });
   ReadingListCoversCompanion.insert({
     this.readingListId = const Value.absent(),
     required String path,
-    required int updatedAt,
+    required int lastModified,
   }) : path = Value(path),
-       updatedAt = Value(updatedAt);
+       lastModified = Value(lastModified);
   static Insertable<ReadingListCoversData> custom({
     Expression<int>? readingListId,
     Expression<String>? path,
-    Expression<int>? updatedAt,
+    Expression<int>? lastModified,
   }) {
     return RawValuesInsertable({
       if (readingListId != null) 'reading_list_id': readingListId,
       if (path != null) 'path': path,
-      if (updatedAt != null) 'updated_at': updatedAt,
+      if (lastModified != null) 'last_modified': lastModified,
     });
   }
 
   ReadingListCoversCompanion copyWith({
     Value<int>? readingListId,
     Value<String>? path,
-    Value<int>? updatedAt,
+    Value<int>? lastModified,
   }) {
     return ReadingListCoversCompanion(
       readingListId: readingListId ?? this.readingListId,
       path: path ?? this.path,
-      updatedAt: updatedAt ?? this.updatedAt,
+      lastModified: lastModified ?? this.lastModified,
     );
   }
 
@@ -12186,8 +12199,8 @@ class ReadingListCoversCompanion
     if (path.present) {
       map['path'] = Variable<String>(path.value);
     }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<int>(updatedAt.value);
+    if (lastModified.present) {
+      map['last_modified'] = Variable<int>(lastModified.value);
     }
     return map;
   }
@@ -12197,7 +12210,7 @@ class ReadingListCoversCompanion
     return (StringBuffer('ReadingListCoversCompanion(')
           ..write('readingListId: $readingListId, ')
           ..write('path: $path, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('lastModified: $lastModified')
           ..write(')'))
         .toString();
   }

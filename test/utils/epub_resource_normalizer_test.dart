@@ -220,7 +220,7 @@ void main() {
       <img src="api/Book/3/book-resources?file=Images/hero+1.jpg&amp;apiKey=sec-3">
       <img src="api/Book/3/book-resources?file=Images/hero+1.jpg&amp;apiKey=sec-4">
       <img src="https://cdn.example.org/ext.jpg">
-      <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+      <img src="data:image/gif;base64,AAAA">
       <div style="background: #000 url('api/Book/3/book-resources?file=../Images/inline.svg%23top&amp;apiKey=sec-5')"></div>
     ''');
 

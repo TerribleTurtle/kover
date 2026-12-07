@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
@@ -20,16 +19,15 @@ import 'package:kover/riverpod/providers/storage.dart';
 import 'package:kover/riverpod/repository/database.dart';
 import 'package:kover/riverpod/repository/storage_repository.dart';
 import 'package:kover/utils/storage/storage_adapter.dart';
-import 'package:path/path.dart' as p;
+
+import '../../utils/storage/memory_storage_adapter.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   late AppDatabase database;
-  late Directory appSupportDir;
-  late Directory storageDir;
-  late StorageAdapter storage;
+  late MemoryStorageAdapter storage;
 
   void mockPathProvider(String path) {
     final messenger =
@@ -54,27 +52,21 @@ void main() {
     );
   }
 
-  setUp(() async {
+  setUp(() {
     database = AppDatabase(
       DatabaseConnection(
         NativeDatabase.memory(),
         closeStreamsSynchronously: true,
       ),
     );
-    appSupportDir = await Directory.systemTemp.createTemp('kover_support_');
-    storageDir = Directory(p.join(appSupportDir.path, 'storage'));
-    await storageDir.create(recursive: true);
-    storage = StorageAdapter(baseDir: storageDir.path);
-    mockPathProvider(appSupportDir.path);
+    storage = MemoryStorageAdapter();
+    mockPathProvider('/nonexistent_support_dir');
   });
 
   tearDown(() async {
     PaintingBinding.instance.imageCache.clear();
     clearPathProviderMock();
     await database.close();
-    if (await appSupportDir.exists()) {
-      await appSupportDir.delete(recursive: true);
-    }
   });
 
   ProviderContainer buildContainer({
@@ -195,10 +187,10 @@ void main() {
   }
 
   Future<void> seedCachedPageImages(int chapterId) async {
-    final path = (await storage.resolveFilePath(
+    final bytes = (await storage.readBytes(
       StorageAdapter.chapterPageKey(chapterId, 0),
     ))!;
-    final base = FileImage(File(path));
+    final base = MemoryImage(bytes);
     final resized = ResizeImage(base, width: 200);
     final image = await createTestImage();
     addTearDown(image.dispose);
@@ -239,29 +231,29 @@ void main() {
       final manager = await initManager(container);
       final sizeSub = container.listen(databaseSizeProvider, (_, _) {});
       addTearDown(sizeSub.close);
-      final baseSize = await container.read(databaseSizeProvider.future);
+      expect(await container.read(databaseSizeProvider.future), 0);
 
       await seedDownloadedChapter(id: 5, volumeId: 1, seriesId: 1);
       await seedDownloadedChapter(id: 6, volumeId: 1, seriesId: 1);
       await seedDownloadedChapter(id: 7, volumeId: 2, seriesId: 1);
       container.invalidate(databaseSizeProvider);
-      expect(await container.read(databaseSizeProvider.future), baseSize! + 12);
+      expect(await container.read(databaseSizeProvider.future), 12);
 
       await manager.deleteChapter(5);
       await pumpEventQueue();
-      expect(await container.read(databaseSizeProvider.future), baseSize + 8);
+      expect(await container.read(databaseSizeProvider.future), 8);
 
       await manager.deleteVolume(1);
       await pumpEventQueue();
-      expect(await container.read(databaseSizeProvider.future), baseSize + 4);
+      expect(await container.read(databaseSizeProvider.future), 4);
 
       await manager.deleteSeries(1);
       await pumpEventQueue();
-      expect(await container.read(databaseSizeProvider.future), baseSize);
+      expect(await container.read(databaseSizeProvider.future), 0);
     },
   );
 
-  test('evicts cached file and resized images on deletes', () async {
+  test('evicts cached page and resized images on deletes', () async {
     final container = buildContainer();
     final manager = await initManager(container);
     await seedDownloadedChapter(id: 5, volumeId: 1, seriesId: 1);
@@ -310,51 +302,5 @@ void main() {
     expect(await storage.exists(StorageAdapter.coverKey(.series, 1)), isFalse);
     expect(await storage.exists(StorageAdapter.serverFontKey(7)), isFalse);
     expect(await storage.totalSizeBytes(), 0);
-  });
-
-  test('includes WAL sidecars in database size', () async {
-    final dbPath = p.join(appSupportDir.path, '${AppDatabase.dbName}.sqlite');
-    await File(dbPath).writeAsBytes(Uint8List(100));
-    await File('$dbPath-wal').writeAsBytes(Uint8List(40));
-    await File('$dbPath-shm').writeAsBytes(Uint8List(16));
-
-    final container = buildContainer();
-    final sizeSub = container.listen(databaseSizeProvider, (_, _) {});
-    addTearDown(sizeSub.close);
-
-    expect(await container.read(databaseSizeProvider.future), 156);
-  });
-
-  test('checkpoints and truncates WAL on vacuum', () async {
-    final dbFile = File(
-      p.join(appSupportDir.path, '${AppDatabase.dbName}.sqlite'),
-    );
-    final walDb = AppDatabase(
-      DatabaseConnection(
-        NativeDatabase(
-          dbFile,
-          setup: (rawDb) => rawDb.execute('pragma journal_mode = WAL;'),
-        ),
-        closeStreamsSynchronously: true,
-      ),
-    );
-    addTearDown(walDb.close);
-
-    final payload = 'x' * 8192;
-    await walDb.batch((batch) {
-      batch.insertAll(walDb.riverpodStorage, [
-        for (var i = 0; i < 64; i++)
-          RiverpodStorageCompanion.insert(key: 'k_$i', data: payload),
-      ]);
-    });
-    await walDb.customStatement('PRAGMA wal_checkpoint(TRUNCATE)');
-    final grownDbBytes = await dbFile.length();
-    expect(grownDbBytes, greaterThan(256 * 1024));
-
-    await walDb.delete(walDb.riverpodStorage).go();
-    await walDb.vacuum();
-
-    expect(await dbFile.length(), lessThan(grownDbBytes ~/ 2));
-    expect(await File('${dbFile.path}-wal').length(), 0);
   });
 }

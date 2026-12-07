@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
@@ -23,7 +22,10 @@ import 'package:mockito/mockito.dart';
 import '../../utils/storage/memory_storage_adapter.dart';
 import 'book_repository_test.mocks.dart';
 
-@GenerateNiceMocks([MockSpec<BookSyncOperations>()])
+@GenerateNiceMocks([
+  MockSpec<BookSyncOperations>(),
+  MockSpec<StorageAdapter>(),
+])
 void main() {
   provideDummy<PageContent>(
     PageContent(root: DocumentFragment(), fonts: const []),
@@ -45,16 +47,6 @@ void main() {
   tearDown(() async {
     await database.close();
   });
-
-  Future<StorageAdapter> createTempStorage() async {
-    final dir = await Directory.systemTemp.createTemp('kover_book_repo_');
-    addTearDown(() async {
-      if (await dir.exists()) {
-        await dir.delete(recursive: true);
-      }
-    });
-    return StorageAdapter(baseDir: dir.path);
-  }
 
   Future<void> seedDownloadedChapter({
     required int chapterId,
@@ -93,24 +85,26 @@ void main() {
   }
 
   test('returns file models for local image and pdf chapters', () async {
-    final storage = await createTempStorage();
+    final storage = MockStorageAdapter();
     final repo = BookRepository(db: database, storage: storage, client: client);
     await seedDownloadedChapter(chapterId: 10, format: .image);
     await seedDownloadedChapter(chapterId: 20, format: .pdf);
-    await storage.writeBytes(
-      StorageAdapter.chapterPageKey(10, 0),
-      Uint8List.fromList([1, 2]),
-    );
-    await storage.writeBytes(
-      StorageAdapter.chapterPageKey(20, 0),
-      Uint8List.fromList([3, 4]),
-    );
+    when(
+      storage.resolveFilePath(StorageAdapter.chapterPageKey(10, 0)),
+    ).thenAnswer((_) async => '/storage/chapters/10/0');
+    when(
+      storage.resolveFilePath(StorageAdapter.chapterPageKey(20, 0)),
+    ).thenAnswer((_) async => '/storage/chapters/20/0');
 
     expect(
       await repo.getImagePage(chapterId: 10, page: 0),
-      isA<FileImageModel>(),
+      const ImageModel.file(path: '/storage/chapters/10/0'),
     );
-    expect(await repo.getPdf(chapterId: 20), isA<FilePdfModel>());
+    expect(
+      await repo.getPdf(chapterId: 20),
+      const PdfModel.file(path: '/storage/chapters/20/0'),
+    );
+    verifyNever(storage.readBytes(any));
     verifyZeroInteractions(client);
   });
 
@@ -134,8 +128,9 @@ void main() {
     );
     expect(
       await repo.getPdf(chapterId: 20),
-      isA<BytesPdfModel>().having((m) => m.data.bytes, 'data', [3, 4]),
+      PdfModel(data: EncodedBytes(Uint8List.fromList([3, 4]))),
     );
+    verifyZeroInteractions(client);
   });
 
   test('loads downloaded epub resources and skips missing ones', () async {
@@ -169,7 +164,7 @@ void main() {
   });
 
   test('rethrows offline without deleting missing page rows', () async {
-    final storage = await createTempStorage();
+    final storage = MemoryStorageAdapter();
     final repo = BookRepository(db: database, storage: storage, client: client);
     when(
       client.getImagePage(chapterId: 10, page: 0),
@@ -213,7 +208,7 @@ void main() {
   });
 
   test('falls back online when local files are missing', () async {
-    final storage = await createTempStorage();
+    final storage = MemoryStorageAdapter();
     final repo = BookRepository(db: database, storage: storage, client: client);
     when(
       client.getImagePage(chapterId: 10, page: 0),
@@ -254,7 +249,7 @@ void main() {
     );
     expect(
       pdf,
-      isA<BytesPdfModel>().having((m) => m.data.bytes, 'data', [4, 5, 6]),
+      PdfModel(data: EncodedBytes(Uint8List.fromList([4, 5, 6]))),
     );
     expect(epub.root.outerHtml, contains('remote'));
     expect(await database.downloadDao.downloadedPageNumbers(chapterId: 10), {

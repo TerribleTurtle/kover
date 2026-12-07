@@ -307,7 +307,7 @@ void main() {
         requestedFiles.add(file);
         if (file == 'img/a.png') {
           return http.StreamedResponse(
-            Stream.value(const [137, 80, 78, 71]),
+            Stream.value(const [1, 2, 3, 4]),
             200,
           );
         }
@@ -328,7 +328,7 @@ void main() {
     expect(requestedFiles.toSet(), {'img/a.png', 'img/missing.png'});
     expect(requestedFiles.where((f) => f == 'img/a.png'), hasLength(1));
     expect(content.resources.keys.toList(), ['img/a.png']);
-    expect(content.resources['img/a.png']?.bytes, [137, 80, 78, 71]);
+    expect(content.resources['img/a.png']?.bytes, [1, 2, 3, 4]);
     expect(
       () => content.resources['x'] = EncodedBytes(Uint8List(0)),
       throwsUnsupportedError,

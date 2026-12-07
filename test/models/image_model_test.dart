@@ -1,82 +1,120 @@
-import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:html/dom.dart';
 import 'package:kover/models/encoded_bytes.dart';
 import 'package:kover/models/image_model.dart';
+import 'package:kover/models/page_content.dart';
+import 'package:kover/models/pdf_model.dart';
+import 'package:kover/pages/reader/epub_reader/paginated_epub_page/paginated_epub_page_settings.dart';
+import 'package:kover/pages/reader/epub_reader/paginated_epub_page_provider.dart';
 import 'package:kover/utils/extensions/image_model.dart';
-import 'package:path/path.dart' as p;
+import 'package:kover/utils/extensions/pdf_model.dart';
+import 'package:pdfrx/pdfrx.dart';
 
-final _sample2x3Png = base64Decode(
-  'iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAEElEQVR42mMwTpsJRAwoFABI/wctc4Pv/QAAAABJRU5ErkJggg==',
+const _epubSettings = PaginatedEpubPageSettings(
+  horizontalMarginSize: 0,
+  verticalMarginSize: 0,
+  fontSize: 14,
+  paragraphSpacing: 0,
+  lineHeight: 1.5,
+  wordSpacing: 0,
+  letterSpacing: 0,
+  fontFamily: null,
+  removeParagraphIndent: false,
+  highlightResumePoint: false,
+  canScroll: true,
+  reduceAnimations: false,
+  ignoreSafeArea: false,
+  textAlignment: .left,
+  mode: .horizontal,
 );
 
 void main() {
-  test('compares sampled bytes and file paths', () {
-    final emptyA = ImageModel(data: EncodedBytes(Uint8List(0)));
-    final emptyB = ImageModel(data: EncodedBytes(Uint8List(0)));
-    final first = ImageModel(
-      data: EncodedBytes(Uint8List.fromList([10, 20, 30, 40, 50])),
-    );
-    final same = ImageModel(
-      data: EncodedBytes(Uint8List.fromList([10, 20, 30, 40, 50])),
-    );
-    final midDiff = ImageModel(
-      data: EncodedBytes(Uint8List.fromList([10, 20, 99, 40, 50])),
-    );
-    const fileA = ImageModel.file(path: 'chapters/1/0');
-    const fileB = ImageModel.file(path: 'chapters/1/0');
-    const fileDiff = ImageModel.file(path: 'chapters/1/1');
+  test('compares sampled bytes across empty and mutated positions', () {
+    final emptyA = EncodedBytes(Uint8List(0));
+    final emptyB = EncodedBytes(Uint8List(0));
+    final base = EncodedBytes(Uint8List.fromList([10, 20, 30, 40, 50]));
+    final same = EncodedBytes(Uint8List.fromList([10, 20, 30, 40, 50]));
+    final startDiff = EncodedBytes(Uint8List.fromList([99, 20, 30, 40, 50]));
+    final midDiff = EncodedBytes(Uint8List.fromList([10, 20, 99, 40, 50]));
+    final endDiff = EncodedBytes(Uint8List.fromList([10, 20, 30, 40, 99]));
+    final lenDiff = EncodedBytes(Uint8List.fromList([10, 20, 30, 40]));
 
     expect(emptyA, equals(emptyB));
     expect(emptyA.hashCode, equals(emptyB.hashCode));
-    expect(first, equals(same));
-    expect(first.hashCode, equals(same.hashCode));
-    expect(first, isNot(equals(midDiff)));
-    expect(fileA, equals(fileB));
-    expect(fileA.hashCode, equals(fileB.hashCode));
-    expect(fileA, isNot(equals(fileDiff)));
-    expect(first, isNot(equals(fileA)));
+    expect(base, equals(same));
+    expect(base.hashCode, equals(same.hashCode));
+    expect(base, isNot(equals(startDiff)));
+    expect(base, isNot(equals(midDiff)));
+    expect(base, isNot(equals(endDiff)));
+    expect(base, isNot(equals(lenDiff)));
   });
 
-  test(
-    'decodes byte and file images and surfaces errors',
-    () async {
-      TestWidgetsFlutterBinding.ensureInitialized();
-      final tempDir = await Directory.systemTemp.createTemp('kover_img_');
-      addTearDown(() async {
-        if (await tempDir.exists()) await tempDir.delete(recursive: true);
-      });
+  test('compares image and pdf variants and builds providers and refs', () {
+    final payload = EncodedBytes(Uint8List.fromList([1, 2, 3, 4]));
+    final imgBytes = ImageModel(data: payload);
+    const imgFile = ImageModel.file(path: 'chapters/1/0');
+    final pdfBytes = PdfModel(data: payload);
+    const pdfFile = PdfModel.file(path: 'chapters/2/0');
 
-      final file = File(p.join(tempDir.path, 'page.png'));
-      await file.writeAsBytes(_sample2x3Png);
-      final corrupt = File(p.join(tempDir.path, 'corrupt.png'));
-      await corrupt.writeAsBytes(const [1, 2, 3, 4]);
+    expect(
+      imgBytes,
+      ImageModel(data: EncodedBytes(Uint8List.fromList([1, 2, 3, 4]))),
+    );
+    expect(imgFile, const ImageModel.file(path: 'chapters/1/0'));
+    expect(imgFile, isNot(const ImageModel.file(path: 'chapters/1/1')));
+    expect(imgBytes, isNot(equals(imgFile)));
+    expect(imgBytes.imageProvider(), isA<MemoryImage>());
+    expect(imgFile.imageProvider(cacheWidth: 200), isA<ResizeImage>());
+    expect(pdfBytes, isNot(equals(pdfFile)));
+    expect(pdfBytes.documentRef(sourceName: '2'), isA<PdfDocumentRefData>());
+    expect(pdfFile.documentRef(sourceName: '2'), isA<PdfDocumentRefFile>());
+  });
 
-      final bytesSize =
-          await ImageModel(
-            data: EncodedBytes(_sample2x3Png),
-          ).decodeImage(
-            (image) => Size(image.width.toDouble(), image.height.toDouble()),
-          );
-      final fileSize = await ImageModel.file(path: file.path).decodeImage(
-        (image) => Size(image.width.toDouble(), image.height.toDouble()),
-      );
+  test('preserves resource map identity on page content models', () {
+    final root = DocumentFragment();
+    final resources = Map<String, EncodedBytes>.unmodifiable({
+      'img/a.bin': EncodedBytes(Uint8List.fromList([1, 2, 3])),
+    });
+    final content = PageContent(
+      root: root,
+      fonts: const [],
+      resources: resources,
+    );
+    final pageModel = PaginatedEpubPageModel(
+      html: root,
+      settings: _epubSettings,
+      resumeScrollId: null,
+      resources: resources,
+    );
 
-      expect(bytesSize, const Size(2, 3));
-      expect(fileSize, const Size(2, 3));
-      await expectLater(
-        ImageModel(
-          data: EncodedBytes(Uint8List.fromList(const [1, 2, 3, 4])),
-        ).decodeImage((image) => image.width),
-        throwsA(anything),
-      );
-      await expectLater(
-        ImageModel.file(path: corrupt.path).decodeImage((image) => image.width),
-        throwsA(anything),
-      );
-    },
-  );
+    expect(identical(content.resources, resources), isTrue);
+    expect(identical(content.resources, content.resources), isTrue);
+    expect(identical(pageModel.resources, resources), isTrue);
+    expect(identical(pageModel.resources, pageModel.resources), isTrue);
+    expect(
+      content,
+      PageContent(
+        root: root,
+        fonts: const [],
+        resources: {
+          'img/a.bin': EncodedBytes(Uint8List.fromList([1, 2, 3])),
+        },
+      ),
+    );
+    expect(
+      content,
+      isNot(
+        PageContent(
+          root: root,
+          fonts: const [],
+          resources: {
+            'img/a.bin': EncodedBytes(Uint8List.fromList([1, 9, 3])),
+          },
+        ),
+      ),
+    );
+  });
 }

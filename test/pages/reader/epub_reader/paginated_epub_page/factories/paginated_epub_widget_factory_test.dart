@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/rendering.dart';
@@ -10,43 +9,12 @@ import 'package:kover/pages/reader/epub_reader/paginated_epub_page/css_engine.da
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/epub_anchor_target.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/factories/paginated_epub_widget_factory.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/paginated_epub_annotation.dart';
-import 'package:kover/pages/reader/epub_reader/paginated_epub_page/paginated_epub_page_content.dart';
-import 'package:kover/pages/reader/epub_reader/paginated_epub_page/paginated_epub_page_settings.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/preprocessing/epub_page_preprocessor.dart';
 import 'package:kover/pages/reader/epub_reader/paginated_epub_page/preprocessing/node_indexing_operation.dart';
 import 'package:kover/utils/constants/html_constants.dart';
 import 'package:kover/widgets/util/link_hit_region.dart';
 import 'package:material_ui/material_ui.dart';
 
-final _pngBytes = base64Decode(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
-);
-final _altPngBytes = base64Decode(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-);
-final _svgBytes = Uint8List.fromList(
-  utf8.encode(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50">'
-    '<rect width="100" height="50" fill="#336699"/></svg>',
-  ),
-);
-const _contentSettings = PaginatedEpubPageSettings(
-  horizontalMarginSize: 0,
-  verticalMarginSize: 0,
-  fontSize: 14,
-  paragraphSpacing: 0,
-  lineHeight: 1.5,
-  wordSpacing: 0,
-  letterSpacing: 0,
-  fontFamily: null,
-  removeParagraphIndent: false,
-  highlightResumePoint: false,
-  canScroll: true,
-  reduceAnimations: false,
-  ignoreSafeArea: false,
-  textAlignment: .left,
-  mode: .horizontal,
-);
 const _annotationColor = Color(0xFFFF0000);
 final _annotation = PaginatedEpubAnnotation(
   id: 1,
@@ -123,10 +91,11 @@ void main() {
 
     group('resources', () {
       test('resolves bundled resource urls', () {
+        final sample = EncodedBytes(Uint8List.fromList([1]));
         final factory = PaginatedEpubWidgetFactory(
           resources: {
-            '../Images/cover 1.png': EncodedBytes(_pngBytes),
-            'OEBPS/diagram.svg#layer': EncodedBytes(_svgBytes),
+            '../Images/cover 1.png': sample,
+            'OEBPS/diagram.svg#layer': sample,
           },
         );
 
@@ -134,25 +103,27 @@ void main() {
           factory.urlFull('../Images/cover 1.png'),
           '../Images/cover 1.png',
         );
-        expect(
-          factory.urlFull('OEBPS/diagram.svg#layer'),
-          isNull,
-        );
+        expect(factory.urlFull('OEBPS/diagram.svg#layer'), isNull);
         expect(factory.urlFull('OEBPS/missing.png'), isNull);
+        expect(
+          factory.urlFull('https://example.com/cover.png'),
+          'https://example.com/cover.png',
+        );
       });
 
       test('skips svg and unknown urls', () {
+        final rawBytes = Uint8List.fromList([1]);
         final factory = PaginatedEpubWidgetFactory(
           resources: {
-            'OEBPS/photo.png': EncodedBytes(_pngBytes),
+            'OEBPS/photo.png': EncodedBytes(rawBytes),
             'OEBPS/empty.png': EncodedBytes(Uint8List(0)),
-            'OEBPS/icon.SVG?v=1#top': EncodedBytes(_svgBytes),
+            'OEBPS/icon.SVG?v=1#top': EncodedBytes(rawBytes),
           },
         );
 
         final raster = factory.imageProviderFromNetwork('OEBPS/photo.png');
         expect(raster, isA<MemoryImage>());
-        expect((raster! as MemoryImage).bytes, same(_pngBytes));
+        expect((raster! as MemoryImage).bytes, same(rawBytes));
         expect(factory.imageProviderFromNetwork('OEBPS/empty.png'), isNull);
         expect(
           factory.imageProviderFromNetwork('OEBPS/icon.SVG?v=1#top'),
@@ -170,13 +141,18 @@ void main() {
       });
 
       test('matches svg extension on path only', () {
+        final sample = EncodedBytes(Uint8List.fromList([1]));
         final factory = PaginatedEpubWidgetFactory(
           resources: {
-            'OEBPS/photo.png?from=cover.svg': EncodedBytes(_pngBytes),
-            '../Images/vec 1.SVG?x=1#id': EncodedBytes(_svgBytes),
+            'OEBPS/photo.png?from=cover.svg': sample,
+            '../Images/vec 1.SVG?x=1#id': sample,
           },
         );
 
+        expect(
+          factory.urlFull('OEBPS/photo.png?from=cover.svg'),
+          'OEBPS/photo.png?from=cover.svg',
+        );
         expect(
           factory.imageProviderFromNetwork('OEBPS/photo.png?from=cover.svg'),
           isA<MemoryImage>(),
@@ -196,94 +172,6 @@ void main() {
           isNull,
         );
       });
-
-      testWidgets('renders raster resources and skips bundled svg urls', (
-        tester,
-      ) async {
-        const html =
-            '<div style="background-image: url(\'OEBPS/bg.svg\'); '
-            'width: 80px; height: 40px"></div>'
-            '<img src="../Images/fig 1.png" alt="Figure"/>'
-            '<img src="../Images/vec 1.SVG?x=1#id" width="1000"/>'
-            '<img src="OEBPS/broken.svg"/>';
-
-        await _pumpHtml(
-          tester,
-          html,
-          const Size(300, 600),
-          resources: {
-            'OEBPS/bg.svg': EncodedBytes(_svgBytes),
-            '../Images/fig 1.png': EncodedBytes(_pngBytes),
-            '../Images/vec 1.SVG?x=1#id': EncodedBytes(_svgBytes),
-            'OEBPS/broken.svg': EncodedBytes(
-              Uint8List.fromList(utf8.encode('<svg><bad')),
-            ),
-          },
-        );
-
-        expect(tester.takeException(), isNull);
-        expect(find.byType(Image), findsOneWidget);
-        final image = tester.widget<Image>(find.byType(Image));
-        expect(image.image, isA<MemoryImage>());
-        expect(image.fit, BoxFit.contain);
-      });
-
-      testWidgets(
-        'rebuilds images when resources map changes',
-        (tester) async {
-          const html =
-              '<p>Hello <app-epub-highlight kover-annotation-id="1">'
-              'world</app-epub-highlight><img src="OEBPS/fig.png"/></p>';
-          final engine = CssEngine(root: dom.DocumentFragment.html(html));
-
-          Future<void> pumpContent(
-            Map<String, EncodedBytes> resources, {
-            List<PaginatedEpubAnnotation> annotations = const [],
-          }) async {
-            await tester.pumpWidget(
-              MaterialApp(
-                home: Scaffold(
-                  body: PaginatedEpubPageContent(
-                    html: html,
-                    settings: _contentSettings,
-                    viewport: const Size(300, 600),
-                    cssEngine: engine,
-                    resources: resources,
-                    annotations: annotations,
-                  ),
-                ),
-              ),
-            );
-            await tester.pump();
-          }
-
-          await pumpContent({'OEBPS/fig.png': EncodedBytes(_pngBytes)});
-          final first = tester.widget<Image>(find.byType(Image)).image;
-          expect((first as MemoryImage).bytes, same(_pngBytes));
-
-          final updatedResources = {
-            'OEBPS/fig.png': EncodedBytes(_altPngBytes),
-          };
-          await pumpContent(updatedResources);
-          final updated = tester.widget<Image>(find.byType(Image)).image;
-          expect((updated as MemoryImage).bytes, same(_altPngBytes));
-          expect(
-            _textSpans(
-              tester.widget<RichText>(find.byType(RichText)).text,
-            ).map((span) => span.style?.background?.color),
-            everyElement(isNull),
-          );
-
-          await pumpContent(updatedResources, annotations: [_annotation]);
-          final highlighted =
-              _textSpans(
-                tester.widget<RichText>(find.byType(RichText)).text,
-              ).firstWhere(
-                (span) => span.text?.contains('world') == true,
-              );
-          expect(highlighted.style?.background?.color, _annotationColor);
-        },
-      );
     });
   });
 

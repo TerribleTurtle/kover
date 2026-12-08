@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:csslib/parser.dart' as css;
@@ -134,7 +135,12 @@ class PaginatedEpubWidgetFactory({
 
   @override
   String? urlFull(String url) {
-    if (!_isSvgUrl(url) && resources.containsKey(url)) return url;
+    if (resources[url] case EncodedBytes(:final bytes)) {
+      if (bytes.isEmpty) return null;
+      return _isSvgUrl(url)
+          ? 'data:image/svg+xml;base64,${base64Encode(bytes)}'
+          : url;
+    }
     return super.urlFull(url);
   }
 

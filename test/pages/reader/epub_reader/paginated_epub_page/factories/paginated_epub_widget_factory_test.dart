@@ -103,7 +103,11 @@ void main() {
           factory.urlFull('../Images/cover 1.png'),
           '../Images/cover 1.png',
         );
-        expect(factory.urlFull('OEBPS/diagram.svg#layer'), isNull);
+        expect(
+          factory.urlFull('OEBPS/diagram.svg#layer'),
+          'data:image/svg+xml;base64,AQ==',
+        );
+        expect(factory.urlFull('OEBPS/missing.svg'), isNull);
         expect(factory.urlFull('OEBPS/missing.png'), isNull);
         expect(
           factory.urlFull('https://example.com/cover.png'),
@@ -117,6 +121,7 @@ void main() {
           resources: {
             'OEBPS/photo.png': EncodedBytes(rawBytes),
             'OEBPS/empty.png': EncodedBytes(Uint8List(0)),
+            'OEBPS/empty.svg': EncodedBytes(Uint8List(0)),
             'OEBPS/icon.SVG?v=1#top': EncodedBytes(rawBytes),
           },
         );
@@ -125,6 +130,7 @@ void main() {
         expect(raster, isA<MemoryImage>());
         expect((raster! as MemoryImage).bytes, same(rawBytes));
         expect(factory.imageProviderFromNetwork('OEBPS/empty.png'), isNull);
+        expect(factory.urlFull('OEBPS/empty.svg'), isNull);
         expect(
           factory.imageProviderFromNetwork('OEBPS/icon.SVG?v=1#top'),
           isNull,
@@ -163,6 +169,11 @@ void main() {
           ),
           isA<NetworkImage>(),
         );
+        expect(
+          factory.urlFull('../Images/vec 1.SVG?x=1#id'),
+          'data:image/svg+xml;base64,AQ==',
+        );
+        expect(factory.urlFull('../Images/missing 1.SVG?x=1#id'), isNull);
         expect(
           factory.imageProviderFromNetwork('../Images/vec 1.SVG?x=1#id'),
           isNull,

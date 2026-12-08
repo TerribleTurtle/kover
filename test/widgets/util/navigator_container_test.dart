@@ -194,4 +194,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(DownloadsClearedPopup), findsNothing);
   });
+
+  testWidgets('shows only downloads cleared popup once on upgrade', (
+    tester,
+  ) async {
+    final container = await seedAndBuildContainer(
+      optOutShown: true,
+      clearedShown: false,
+    );
+    final router = buildShellRouter();
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(buildApp(container, router));
+    await tester.pumpAndSettle();
+    expect(find.byType(MonitoringOptOutPopup), findsNothing);
+    expect(find.byType(DownloadsClearedPopup), findsOneWidget);
+
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DownloadsClearedPopup), findsNothing);
+
+    await container
+        .read(generalSettingsProvider.notifier)
+        .setNavbarDestinations([.home, .collections]);
+    await tester.pumpAndSettle();
+    expect(find.byType(DownloadsClearedPopup), findsNothing);
+
+    final reloaded = ProviderContainer.test(
+      overrides: [databaseProvider.overrideWithValue(database)],
+    );
+    expect(
+      await reloaded.read(oneOffsProvider.future),
+      const OneOffsState(
+        monitoringOptOutPopupShown: true,
+        downloadClearedPopupShown: true,
+      ),
+    );
+  });
 }

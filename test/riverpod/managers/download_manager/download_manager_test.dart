@@ -71,6 +71,7 @@ void main() {
 
   void createContainer({
     DownloadSettingsState settings = const DownloadSettingsState(),
+    Future<DownloadWorker>? workerFuture,
   }) {
     workerStarted = Completer<void>();
     workerCompletion = Completer<void>();
@@ -81,7 +82,9 @@ void main() {
         ),
         hasConnectionProvider.overrideWith((ref) => connectivity.stream),
         downloadSettingsProvider.overrideWithBuild((_, _) => settings),
-        downloadWorkerProvider.overrideWith((ref) async => worker),
+        downloadWorkerProvider.overrideWith(
+          (ref) => workerFuture ?? Future.value(worker),
+        ),
         downloadRepositoryProvider.overrideWithValue(repository),
         seriesRepositoryProvider.overrideWithValue(seriesRepository),
         volumesRepositoryProvider.overrideWithValue(volumesRepository),
@@ -288,6 +291,9 @@ void main() {
 
       manager.enqueue(2);
       async.flushTimers();
+      verifyNever(
+        worker.downloadChapter(requestId: anyNamed('requestId'), chapterId: 2),
+      );
 
       workerCompletion.completeError(CancellationException());
       async.flushTimers();
@@ -297,6 +303,9 @@ void main() {
         container.read(downloadManagerProvider).value?.downloadQueue,
         {2},
       );
+      verify(
+        worker.downloadChapter(requestId: anyNamed('requestId'), chapterId: 2),
+      ).called(1);
     });
   });
 
@@ -468,6 +477,35 @@ void main() {
       verify(
         worker.downloadChapter(requestId: anyNamed('requestId'), chapterId: 1),
       ).called(1);
+    });
+  });
+
+  test('serialized queue skips canceled chapters and caps concurrency', () {
+    fakeAsync((async) {
+      final workerReady = Completer<DownloadWorker>();
+      createContainer(workerFuture: workerReady.future);
+      async.flushTimers();
+
+      manager.enqueue(1);
+      async.flushTimers();
+      manager.enqueue(2);
+      manager.enqueue(3);
+      async.flushTimers();
+      manager.cancel(1);
+      container
+          .read(downloadSettingsProvider.notifier)
+          .setConcurrentDownloads(1);
+      async.flushTimers();
+
+      workerReady.complete(worker);
+      async.flushTimers();
+      final started = verify(
+        worker.downloadChapter(
+          requestId: anyNamed('requestId'),
+          chapterId: captureAnyNamed('chapterId'),
+        ),
+      ).captured;
+      expect(started, [2]);
     });
   });
 }

@@ -8,11 +8,13 @@ import 'package:kover/riverpod/providers/package_info.dart';
 import 'package:kover/riverpod/providers/router.dart';
 import 'package:kover/riverpod/providers/settings/general_settings.dart';
 import 'package:kover/riverpod/providers/settings/oneoffs.dart';
-import 'package:kover/riverpod/providers/theme.dart';
+import 'package:kover/riverpod/providers/theme.dart' hide Theme;
 import 'package:kover/riverpod/repository/sentry_repository.dart';
 import 'package:kover/sync/background.dart';
-import 'package:kover/utils/extensions/kover_theme_mode.dart';
+import 'package:kover/utils/constants/kover_icons.dart';
 import 'package:kover/utils/constants/layout_constants.dart';
+import 'package:kover/utils/extensions/kover_theme_mode.dart';
+import 'package:kover/utils/logging.dart';
 import 'package:kover/utils/sentry.dart';
 import 'package:kover/widgets/util/async_value.dart';
 import 'package:kover/widgets/util/breakpoints.dart';
@@ -85,6 +87,10 @@ class App extends ConsumerWidget {
             },
           ),
           loading: () => const AppLoading(),
+          error: (error, stackTrace) => AppError(
+            error: error,
+            stacktrace: stackTrace,
+          ),
         ),
       ),
     );
@@ -126,6 +132,40 @@ class AppLoading extends StatelessWidget {
                 },
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class AppError extends StatelessWidget {
+  final Object error;
+  final StackTrace stacktrace;
+
+  const new({
+    super.key,
+    required this.error,
+    required this.stacktrace,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    log.error('failed to load theme', error: error, stacktrace: stacktrace);
+    final theme = const ThemeModel();
+
+    return MaterialApp(
+      title: 'Kover',
+      debugShowCheckedModeBanner: false,
+      theme: theme.lightTheme,
+      darkTheme: theme.darkTheme,
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => Center(
+            child: Icon(
+              KoverIcons.error,
+              color: Theme.of(context).colorScheme.error,
+            ),
           ),
         ),
       ),

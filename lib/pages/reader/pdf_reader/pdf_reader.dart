@@ -169,7 +169,7 @@ class PdfReader extends HookConsumerWidget {
             controller: controller,
             onResetZoom: () {
               final page = ref.read(navProvider).value?.currentPage;
-              if (page == null) return;
+              if (!controller.isReady || page == null) return;
               unawaited(
                 _goToPage(
                   controller: controller,
@@ -298,12 +298,14 @@ class _PdfExtraControls extends StatelessWidget {
       children: [
         IconButton(
           onPressed: () {
+            if (!controller.isReady) return;
             controller.zoomUp();
           },
           icon: const Icon(KoverIcons.zoomIn),
         ),
         IconButton(
           onPressed: () {
+            if (!controller.isReady) return;
             controller.zoomDown();
           },
           icon: const Icon(KoverIcons.zoomOut),
